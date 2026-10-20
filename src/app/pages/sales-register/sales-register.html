@@ -1,0 +1,186 @@
+<div class="page sr-page" [class.dark-theme]="theme.mode() === 'dark'" aria-labelledby="sales-register-title">
+  <!-- Header -->
+  <header class="sr-head">
+    <div class="sr-heading">
+      <span class="eyebrow">SALES</span>
+      <h1 id="sales-register-title">Sales Register</h1>
+      <p>Search, filter and manage sales invoices</p>
+    </div>
+    <div class="sr-actions">
+      <button class="btn btn-ghost" type="button" (click)="refresh()" [disabled]="loading()">
+        <lucide-icon name="refresh-cw" [size]="15"></lucide-icon><span>Refresh</span>
+      </button>
+      <button class="btn btn-primary" type="button" (click)="newSale()" [disabled]="!canManage()">
+        <lucide-icon name="plus" [size]="16"></lucide-icon><span>New Sale</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Filters -->
+  <section class="card sr-filters" aria-label="Sales filters">
+    <div class="filter-grid">
+      <label class="filter-field search-field">
+        <span>Search</span>
+        <input type="search" placeholder="Invoice no, customer or remarks…" [ngModel]="search"
+               (ngModelChange)="search = $event; onSearchInput()" />
+      </label>
+      <label class="filter-field"><span>From Date</span>
+        <input type="date" [ngModel]="dateFrom" (ngModelChange)="dateFrom = $event" />
+      </label>
+      <label class="filter-field"><span>To Date</span>
+        <input type="date" [ngModel]="dateTo" (ngModelChange)="dateTo = $event" />
+      </label>
+      <label class="filter-field"><span>Invoice Status</span>
+        <select [ngModel]="invoiceStatus" (ngModelChange)="invoiceStatus = $event">
+          <option value="">All statuses</option>
+          <option value="POSTED">Posted</option>
+          <option value="CANCELLED">Cancelled</option>
+        </select>
+      </label>
+      <label class="filter-field"><span>Payment Status</span>
+        <select [ngModel]="paymentStatus" (ngModelChange)="paymentStatus = $event">
+          <option value="">All payment statuses</option>
+          <option value="PAID">Paid</option>
+          <option value="PARTIAL">Partial</option>
+          <option value="UNPAID">Unpaid</option>
+        </select>
+      </label>
+      <div class="filter-foot">
+        <button class="btn text-btn" type="button" (click)="clearFilters()" [disabled]="loading()">
+          <lucide-icon name="eraser" [size]="14"></lucide-icon> Clear filters
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Table -->
+  <section class="card sr-table" aria-label="Sales invoices">
+    <div class="table-toolbar">
+      <div>
+        <h2>Sales invoices</h2>
+        <p>{{ totalCount() }} {{ totalCount() === 1 ? 'entry' : 'entries' }}</p>
+      </div>
+      @if (loading()) {
+        <span class="loading-note"><span class="spinner-spin"></span>Loading invoices…</span>
+      }
+    </div>
+
+    <div class="table-scroll">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Invoice No</th>
+            <th>Date</th>
+            <th>Customer</th>
+            <th>Source</th>
+            <th class="num">Gross</th>
+            <th class="num">Discount</th>
+            <th class="num">Taxable</th>
+            <th class="num">Tax</th>
+            <th class="num">Round Off</th>
+            <th class="num">Invoice Total</th>
+            <th class="num">Paid</th>
+            <th class="num">Balance</th>
+            <th>Payment</th>
+            <th>Status</th>
+            <th class="actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loadError()) {
+            <tr><td class="state" colspan="15">
+              <div class="state-block error">
+                <lucide-icon name="circle-alert" [size]="20"></lucide-icon>
+                <strong>{{ loadError() }}</strong>
+                <button class="btn btn-ghost" type="button" (click)="refresh()">Try again</button>
+              </div>
+            </td></tr>
+          } @else if (loading() && rows().length === 0) {
+            <tr><td class="state" colspan="15">
+              <div class="state-block"><span class="spinner-spin"></span><strong>Loading sales invoices…</strong></div>
+            </td></tr>
+          } @else if (visibleRows().length === 0) {
+            <tr><td class="state" colspan="15">
+              <div class="state-block">
+                <lucide-icon name="file-text" [size]="20"></lucide-icon>
+                <strong>{{ search ? 'No matching invoices' : 'No sales invoices yet' }}</strong>
+                <span>{{ search ? 'Try another search or clear the filters.' : 'Create your first sale from the Sales Entry screen.' }}</span>
+                @if (search) { <button class="btn text-btn" type="button" (click)="clearFilters()">Clear search</button> }
+              </div>
+            </td></tr>
+          } @else {
+            @for (r of visibleRows(); track r.salesInvoiceId) {
+              <tr>
+                <td class="doc-link"><button class="link-btn" type="button" (click)="view(r.salesInvoiceId)">{{ r.salesInvoiceNo }}</button></td>
+                <td class="date-cell">{{ r.invoiceDate ? (r.invoiceDate | slice: 0 : 10) : '—' }}</td>
+                <td class="primary-cell">{{ r.customerNameSnapshot || r.customerId }}</td>
+                <td>{{ r.sourceType || '—' }}</td>
+                <td class="num">{{ r.totalGrossAmount | number: '1.2-2' }}</td>
+                <td class="num">{{ r.totalDiscountAmount | number: '1.2-2' }}</td>
+                <td class="num">{{ r.totalTaxableAmount | number: '1.2-2' }}</td>
+                <td class="num">{{ (r.totalCGSTAmount + r.totalSGSTAmount + r.totalIGSTAmount + r.totalCESSAmount) | number: '1.2-2' }}</td>
+                <td class="num">{{ r.totalRoundOff | number: '1.2-2' }}</td>
+                <td class="num money">{{ r.grandTotal | number: '1.2-2' }}</td>
+                <td class="num">{{ r.paidAmount | number: '1.2-2' }}</td>
+                <td class="num balance">{{ r.balanceAmount | number: '1.2-2' }}</td>
+                <td>
+                  @switch (paymentState(r)) {
+                    @case ('PAID') { <span class="pill paid"><i></i>Paid</span> }
+                    @case ('PARTIAL') { <span class="pill partial"><i></i>Partial</span> }
+                    @default { <span class="pill unpaid"><i></i>Unpaid</span> }
+                  }
+                </td>
+                <td>
+                  @switch ((r.invoiceStatus || '').toUpperCase()) {
+                    @case ('CANCELLED') { <span class="pill cancelled"><i></i>Cancelled</span> }
+                    @case ('POSTED') { <span class="pill posted"><i></i>Posted</span> }
+                    @default { <span class="pill draft"><i></i>{{ r.invoiceStatus }}</span> }
+                  }
+                </td>
+                <td class="row-actions">
+                  <button class="icon-btn" type="button" title="View" (click)="view(r.salesInvoiceId)">
+                    <lucide-icon name="eye" [size]="15"></lucide-icon>
+                  </button>
+                  <button class="icon-btn" type="button" title="Edit" (click)="edit(r.salesInvoiceId)"
+                          [disabled]="!canEditRow(r)">
+                    <lucide-icon name="pencil" [size]="15"></lucide-icon>
+                  </button>
+                  <button class="icon-btn" type="button" title="Print" (click)="print(r)">
+                    <lucide-icon name="printer" [size]="15"></lucide-icon>
+                  </button>
+                  <button class="icon-btn danger" type="button" title="Cancel invoice" (click)="cancel(r)"
+                          [disabled]="!canCancelRow(r)">
+                    <lucide-icon name="ban" [size]="15"></lucide-icon>
+                  </button>
+                  <button class="icon-btn danger" type="button" title="Delete" (click)="remove(r)"
+                          [disabled]="!canDeleteRow(r)">
+                    <lucide-icon name="trash-2" [size]="15"></lucide-icon>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (!loadError()) {
+      <footer class="pagination">
+        <span class="page-summary">
+          Showing <strong>{{ firstEntry() }}–{{ lastEntry() }}</strong> of <strong>{{ totalCount() }}</strong>
+        </span>
+        <div class="page-controls">
+          <button class="page-btn" type="button" (click)="goPage(1)" [disabled]="pageNumber() <= 1 || loading()"
+                  aria-label="First page">«</button>
+          <button class="page-btn" type="button" (click)="goPage(pageNumber() - 1)" [disabled]="pageNumber() <= 1 || loading()"
+                  aria-label="Previous page">‹ Prev</button>
+          <span class="page-current">Page {{ pageNumber() }} of {{ totalPages() }}</span>
+          <button class="page-btn" type="button" (click)="goPage(pageNumber() + 1)" [disabled]="pageNumber() >= totalPages() || loading()"
+                  aria-label="Next page">Next ›</button>
+          <button class="page-btn" type="button" (click)="goPage(totalPages())" [disabled]="pageNumber() >= totalPages() || loading()"
+                  aria-label="Last page">»</button>
+        </div>
+      </footer>
+    }
+  </section>
+</div>

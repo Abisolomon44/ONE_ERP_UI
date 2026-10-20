@@ -107,6 +107,44 @@ a:hover { text-decoration: underline; }
 .shell-body { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .shell-main { flex: 1; padding: 24px 28px; overflow: auto; }
 
+/* User entry is a fixed-height master form; keep the dropdown overlay from
+   creating a second page scrollbar. Its own option list remains scrollable. */
+.shell:has(app-users) .shell-main { overflow: hidden; }
+
+/* Sales View uses a viewport-fitted layout; its item and movement tables own
+   their overflow so the whole screen does not need a vertical scrollbar. */
+.shell:has(app-sales-view) {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+.shell:has(app-sales-view) .shell-body {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+.shell:has(app-sales-view) .shell-main {
+  min-height: 0;
+  overflow: hidden;
+  padding: 10px 18px;
+}
+@media (max-width: 900px) {
+  .shell:has(app-sales-view) {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+  .shell:has(app-sales-view) .shell-body {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+  .shell:has(app-sales-view) .shell-main {
+    min-height: auto;
+    overflow: auto;
+  }
+}
+
 /* ------------------------------------------------------------
    Purchase Entry — focused data-entry mode inside the shell.
    Scoped via :has(app-purchase-entry) so ONLY the Purchase Entry
@@ -786,4 +824,14 @@ table.btable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 
 @media (min-width: 721px) {
   .page-header .page-actions .search-box { width: auto; }
+}
+
+/* POS runs as a viewport-filling workstation; its own product/cart areas own scrolling. */
+@media (min-width: 901px) {
+  .shell:has(app-pos) .shell-main {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
 }

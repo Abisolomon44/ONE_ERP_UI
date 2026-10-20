@@ -254,6 +254,10 @@ export class PosService {
     this.users = new PagedCrudService(http, '/api/users');
   }
 
+  myCounterAssignments(): Promise<CounterOperatorAssignmentDto[]> {
+    return firstValueFrom(this.http.get<CounterOperatorAssignmentDto[]>('/api/counter-assignments/my-assignments'));
+  }
+
   /**
    * Operators currently assigned to a counter, primary assignment first.
    * Backs the Store > Counter > Counter Assignment > Operator cascade.

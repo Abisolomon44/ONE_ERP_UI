@@ -153,7 +153,8 @@
                           </span>
                         }
                         @case ('badge') {
-                          <span class="badge">{{ row[col.field] }}</span>
+                          <span class="badge" [class.badge-active]="isActiveStatus(row[col.field])"
+                            [class.badge-inactive]="isInactiveStatus(row[col.field])">{{ row[col.field] }}</span>
                         }
                         @case ('currency') {
                           <span class="currency">{{ row[col.field] | number:'1.2-2' }}</span>
@@ -278,7 +279,9 @@
                   [label]="field.label"
                   [required]="field.required ?? false"
                   [disabled]="field.disabled ?? false"
-                  [searchable]="true">
+                  [searchable]="true"
+                  [cardMode]="field.cardMode ?? false"
+                  (keydown.enter)="advanceOnEnter($event)">
                 </app-multi-select>
                 @if (isInvalid(field)) {
                   <div class="ff-error">{{ field.label }} is required</div>
@@ -308,14 +311,24 @@
                       class="ff-control"
                       [class.filled]="isFieldFilled(field)"
                       [class.invalid]="isInvalid(field)"
-                      [type]="field.type"
+                      [type]="field.type == 'password' && isPasswordVisible(field.name) ? 'text' : field.type"
+                      [attr.autocomplete]="field.type == 'password' ? 'new-password' : (field.name == 'mobile' || field.name == 'username' ? 'off' : null)"
                       [(ngModel)]="userModel[field.name]"
                       (ngModelChange)="clearInvalid(field.name)"
                       [placeholder]="field.placeholder || ' '"
                       [readonly]="field.readonly"
                       [disabled]="field.disabled ?? false"
+                      [attr.data-master-field]="field.name"
+                      (keydown)="restrictMasterKey($event, field.name)"
+                      (input)="normalizeMasterValue($event, field.name)"
+                      (keydown.enter)="advanceOnEnter($event)"
                       [minlength]="field.minLength ?? null"
                       [maxlength]="field.maxLength ?? null">
+                    @if (field.type == 'password') {
+                      <button type="button" class="ff-password-toggle" (click)="togglePassword(field.name)" [attr.aria-label]="isPasswordVisible(field.name) ? 'Hide password' : 'Show password'">
+                        <i-lucide [name]="isPasswordVisible(field.name) ? 'EyeOff' : 'Eye'" [size]="16"></i-lucide>
+                      </button>
+                    }
                   }
 
                   @if (field.type == 'textarea') {
@@ -328,7 +341,8 @@
                       (ngModelChange)="clearInvalid(field.name)"
                       [placeholder]="field.placeholder || ' '"
                       [readonly]="field.readonly"
-                      [disabled]="field.disabled ?? false">
+                      [disabled]="field.disabled ?? false"
+                      (keydown.enter)="advanceOnEnter($event)">
                     </textarea>
                   }
 
@@ -338,7 +352,8 @@
                       [class.invalid]="isInvalid(field)"
                       [(ngModel)]="userModel[field.name]"
                       (ngModelChange)="onFieldChange(field.name, $event)"
-                      [disabled]="(field.disabled ?? false) || isNoAccessField(field)">
+                      [disabled]="(field.disabled ?? false) || isNoAccessField(field)"
+                      (keydown.enter)="advanceOnEnter($event)">
 
                       <option [ngValue]="null" disabled>Select</option>
 
@@ -366,6 +381,9 @@
 
                 @if (isInvalid(field)) {
                   <div class="ff-error">{{ field.label }} is required</div>
+                }
+                @if (field.type == 'password') {
+                  <div class="ff-hint">Minimum 8 characters. Use uppercase, lowercase, number, and special character.</div>
                 }
               </div>
             }

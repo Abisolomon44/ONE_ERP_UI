@@ -47,7 +47,7 @@ import { PurchaseReportChartDto } from '../../../core/services/purchase-report.s
       }
       .prs-bar-fill {
         height: 100%;
-        background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+        background: var(--accent, #2563eb);
         border-radius: 6px;
         transition: width var(--transition, 160ms);
       }

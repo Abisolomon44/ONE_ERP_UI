@@ -1,27 +1,109 @@
-<div class="rp">
+<div class="rp" [class.rp-full-view]="fullView.isFullView()">
   <header class="rp-head">
     <div class="rp-head-main">
-      <span class="rp-head-icon"><lucide-icon name="chart-no-axes-column" [size]="18"></lucide-icon></span>
+      <span class="rp-head-icon" aria-hidden="true"><lucide-icon name="chart-no-axes-column" [size]="19"></lucide-icon></span>
       <div class="rp-head-text">
         <h1>Reports</h1>
-        <p class="muted">Sales and purchase analytics.</p>
+        <p class="muted">Common and business-specific report catalogue.</p>
       </div>
     </div>
-    <nav class="rp-module-tabs">
-      <button class="rp-module-tab" type="button" [class.active]="module() === 'sales'" (click)="setModule('sales')">
-        Sales
-      </button>
-      <button class="rp-module-tab" type="button" [class.active]="module() === 'purchase'" (click)="setModule('purchase')">
-        Purchase
-      </button>
-    </nav>
+    <div class="rp-head-actions">
+      @if (!fullView.isFullView()) {
+        <nav class="rp-module-tabs" aria-label="Report module">
+          <button class="rp-module-tab" type="button" [class.active]="module() === 'sales'" [attr.aria-pressed]="module() === 'sales'" (click)="setModule('sales')">
+            <lucide-icon name="chart-no-axes-combined" [size]="15" aria-hidden="true"></lucide-icon>
+            Sales
+          </button>
+          <button class="rp-module-tab" type="button" [class.active]="module() === 'purchase'" [attr.aria-pressed]="module() === 'purchase'" (click)="setModule('purchase')">
+            <lucide-icon name="shopping-cart" [size]="15" aria-hidden="true"></lucide-icon>
+            Purchase
+          </button>
+        </nav>
+      }
+      @if (fullView.isFullView()) {
+        <button
+          class="rp-theme-toggle"
+          type="button"
+          (click)="theme.toggleMode()"
+          [title]="theme.mode() === 'light' ? 'Switch to dark mode' : 'Switch to light mode'"
+          [attr.aria-label]="theme.mode() === 'light' ? 'Switch to dark mode' : 'Switch to light mode'"
+        >
+          <lucide-icon [name]="theme.mode() === 'light' ? 'moon' : 'sun'" [size]="15" aria-hidden="true"></lucide-icon>
+          {{ theme.mode() === 'light' ? 'Dark mode' : 'Light mode' }}
+        </button>
+      }
+      <app-full-view-toggle variant="light"></app-full-view-toggle>
+    </div>
   </header>
 
-  <section class="rp-content">
-    @if (module() === 'sales') {
+  <section class="rp-content" [class.rp-full-layout]="fullView.isFullView()">
+    @if (fullView.isFullView()) {
+      <nav class="rp-group-sidebar" aria-label="Report groups">
+        <span class="rp-sidebar-caption">Groups</span>
+        <button class="rp-group-item" type="button" [class.active]="module() === 'sales'" [attr.aria-pressed]="module() === 'sales'" (click)="setModule('sales')">
+          <lucide-icon name="chart-no-axes-combined" [size]="18" aria-hidden="true"></lucide-icon>
+          <span>Sales</span>
+        </button>
+        <button class="rp-group-item" type="button" [class.active]="module() === 'purchase'" [attr.aria-pressed]="module() === 'purchase'" (click)="setModule('purchase')">
+          <lucide-icon name="shopping-cart" [size]="18" aria-hidden="true"></lucide-icon>
+          <span>Purchase</span>
+        </button>
+        @for (group of reportGroups; track group.id) {
+          <button class="rp-group-item" type="button" [class.active]="module() === group.id" [attr.aria-pressed]="module() === group.id" (click)="setModule(group.id)">
+            <lucide-icon name="list" [size]="18" aria-hidden="true"></lucide-icon>
+            <span>{{ group.label }}</span>
+          </button>
+        }
+      </nav>
+      <div class="rp-full-report">
+        @if (module() === 'sales') {
+          <app-sales-reports-workspace></app-sales-reports-workspace>
+        } @else if (module() === 'purchase') {
+          <app-purchase-reports-workspace></app-purchase-reports-workspace>
+        } @else if (activeCatalogueGroup(); as group) {
+          <div class="rp-catalog-layout">
+            <nav class="rp-subgroup-sidebar" aria-label="Report subgroups">
+              <span class="rp-sidebar-caption">{{ group.label }}</span>
+              @for (report of group.reports; track report) {
+                <button class="rp-subgroup-item" type="button" [class.active]="selectedCatalogueReport() === report" [attr.aria-pressed]="selectedCatalogueReport() === report" (click)="selectCatalogueReport(report)">
+                  {{ report }}
+                </button>
+              }
+            </nav>
+            <main class="rp-catalog-page">
+              <section class="rp-catalog-card">
+                <span class="rp-catalog-kicker">{{ group.label }}</span>
+                <h2>{{ selectedCatalogueReport() || group.reports[0] }}</h2>
+                <p>This report is included in the catalogue. Its data view will use the existing report APIs when that report is implemented.</p>
+                <span class="rp-catalog-status"><span aria-hidden="true"></span> Catalogue entry</span>
+              </section>
+            </main>
+          </div>
+        }
+      </div>
+    } @else if (module() === 'sales') {
       <app-sales-reports-workspace></app-sales-reports-workspace>
-    } @else {
+    } @else if (module() === 'purchase') {
       <app-purchase-reports-workspace></app-purchase-reports-workspace>
+    } @else if (activeCatalogueGroup(); as group) {
+      <div class="rp-catalog-layout rp-catalog-layout-normal">
+        <nav class="rp-subgroup-sidebar" aria-label="Report subgroups">
+          <span class="rp-sidebar-caption">{{ group.label }}</span>
+          @for (report of group.reports; track report) {
+            <button class="rp-subgroup-item" type="button" [class.active]="selectedCatalogueReport() === report" [attr.aria-pressed]="selectedCatalogueReport() === report" (click)="selectCatalogueReport(report)">
+              {{ report }}
+            </button>
+          }
+        </nav>
+        <main class="rp-catalog-page">
+          <section class="rp-catalog-card">
+            <span class="rp-catalog-kicker">{{ group.label }}</span>
+            <h2>{{ selectedCatalogueReport() || group.reports[0] }}</h2>
+            <p>This report is included in the catalogue. Its data view will use the existing report APIs when that report is implemented.</p>
+            <span class="rp-catalog-status"><span aria-hidden="true"></span> Catalogue entry</span>
+          </section>
+        </main>
+      </div>
     }
   </section>
 </div>

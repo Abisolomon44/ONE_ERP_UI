@@ -1,0 +1,382 @@
+<div class="page-header">
+  <div>
+    <h1>Audit Logs</h1>
+    <div class="page-sub">
+      Read-only record of security and business events. Entries cannot be edited or deleted.
+    </div>
+  </div>
+  <div class="page-actions">
+    @if (canExport()) {
+      <base-button
+        variant="secondary"
+        icon="download"
+        [loading]="exporting()"
+        (click)="exportCsv()"
+      >Export CSV</base-button>
+    }
+    <base-button variant="secondary" icon="refresh-cw" [loading]="loading()" (click)="load()">
+      Refresh
+    </base-button>
+  </div>
+</div>
+
+<!-- Summary cards -->
+@if (summary(); as s) {
+  <div class="audit-summary">
+    <div class="audit-stat">
+      <span class="audit-stat-label">Total events</span>
+      <span class="audit-stat-value">{{ s.totalEvents }}</span>
+    </div>
+    <div class="audit-stat">
+      <span class="audit-stat-label">Successful</span>
+      <span class="audit-stat-value tone-success">{{ s.successfulEvents }}</span>
+    </div>
+    <div class="audit-stat">
+      <span class="audit-stat-label">Failed</span>
+      <span class="audit-stat-value tone-danger">{{ s.failedEvents }}</span>
+    </div>
+    <div class="audit-stat">
+      <span class="audit-stat-label">Security events</span>
+      <span class="audit-stat-value">{{ s.securityEvents }}</span>
+    </div>
+    <div class="audit-stat">
+      <span class="audit-stat-label">Data changes</span>
+      <span class="audit-stat-value">{{ s.dataChangeEvents }}</span>
+    </div>
+  </div>
+}
+
+<!-- Filters -->
+<div class="card audit-filters">
+  <div class="audit-filter-grid">
+    <div class="field">
+      <label class="field-label" for="audit-from">From (UTC)</label>
+      <input
+        id="audit-from"
+        class="input"
+        type="datetime-local"
+        [ngModel]="filters.fromUtc()"
+        (ngModelChange)="filters.fromUtc.set($event || null)"
+      />
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="audit-to">To (UTC)</label>
+      <input
+        id="audit-to"
+        class="input"
+        type="datetime-local"
+        [ngModel]="filters.toUtc()"
+        (ngModelChange)="filters.toUtc.set($event || null)"
+      />
+    </div>
+
+    <base-search
+      placeholder="Search user, entity, request id…"
+      [value]="filters.search()"
+      (valueChange)="filters.search.set($event)"
+    ></base-search>
+
+    <base-dropdown
+      label="User"
+      placeholder="Any user"
+      [options]="actorOptions()"
+      [value]="filters.actorUserId()"
+      (valueChange)="filters.actorUserId.set($event.toString())"
+    ></base-dropdown>
+
+    <base-dropdown
+      label="Module"
+      placeholder="All modules"
+      [options]="moduleOptions"
+      [value]="filters.moduleCode()"
+      (valueChange)="filters.moduleCode.set($event)"
+    ></base-dropdown>
+
+    <base-dropdown
+      label="Action"
+      placeholder="All actions"
+      [options]="actionOptions"
+      [value]="filters.actionCode()"
+      (valueChange)="filters.actionCode.set($event)"
+    ></base-dropdown>
+
+    <base-input
+      label="Entity type"
+      placeholder="e.g. SalesInvoice"
+      [value]="filters.entityType()"
+      (valueChange)="filters.entityType.set($event)"
+    ></base-input>
+
+    <base-input
+      label="Record ID"
+      placeholder="Exact record id"
+      [value]="filters.entityId()"
+      (valueChange)="filters.entityId.set($event)"
+    ></base-input>
+
+    <base-dropdown
+      label="Outcome"
+      placeholder="Any outcome"
+      [options]="outcomeOptions"
+      [value]="filters.outcome()"
+      (valueChange)="filters.outcome.set($event)"
+    ></base-dropdown>
+
+    <base-dropdown
+      label="Source"
+      placeholder="Any source"
+      [options]="sourceOptions"
+      [value]="filters.source()"
+      (valueChange)="filters.source.set($event)"
+    ></base-dropdown>
+
+    <base-input
+      label="Request ID"
+      placeholder="Exact request trace"
+      [value]="filters.requestId()"
+      (valueChange)="filters.requestId.set($event)"
+    ></base-input>
+
+    <base-input
+      label="Company ID"
+      type="number"
+      placeholder="Any company"
+      [value]="filters.companyId()"
+      (valueChange)="filters.companyId.set($event)"
+    ></base-input>
+
+    <base-input
+      label="Branch ID"
+      type="number"
+      placeholder="Any branch"
+      [value]="filters.branchId()"
+      (valueChange)="filters.branchId.set($event)"
+    ></base-input>
+  </div>
+
+  <div class="audit-filter-actions">
+    <base-button variant="ghost" icon="x" (click)="clearFilters()">Clear</base-button>
+    <base-button icon="filter" (click)="applyFilters()">Apply filters</base-button>
+  </div>
+</div>
+
+<!-- List -->
+<div class="card">
+  @if (loading()) {
+    <div class="flex audit-state">
+      <span class="spinner spinner-lg" style="color: var(--accent)"></span>
+    </div>
+  } @else if (error()) {
+    <div class="audit-state audit-error">
+      <i-lucide name="triangle-alert" [size]="28"></i-lucide>
+      <div>
+        <div style="font-weight:600">Unable to load audit events</div>
+        <div class="text-muted">{{ error() }}</div>
+      </div>
+      <base-button variant="secondary" icon="refresh-cw" (click)="load()">Retry</base-button>
+    </div>
+  } @else if (rows().length === 0) {
+    <base-empty
+      icon="file-search"
+      title="No audit events found"
+      subtitle="Adjust the filters or widen the date range."
+    ></base-empty>
+  } @else {
+    <div class="table-wrap">
+      <table class="btable audit-table">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="sort('occurredAtUtc')">
+              Timestamp (UTC)
+              <i-lucide [name]="sortIcon('occurredAtUtc')" [size]="13"></i-lucide>
+            </th>
+            <th class="sortable" (click)="sort('actorDisplayName')">
+              User
+              <i-lucide [name]="sortIcon('actorDisplayName')" [size]="13"></i-lucide>
+            </th>
+            <th class="sortable" (click)="sort('moduleCode')">
+              Module
+              <i-lucide [name]="sortIcon('moduleCode')" [size]="13"></i-lucide>
+            </th>
+            <th class="sortable" (click)="sort('actionCode')">
+              Action
+              <i-lucide [name]="sortIcon('actionCode')" [size]="13"></i-lucide>
+            </th>
+            <th class="sortable" (click)="sort('entityType')">
+              Entity
+              <i-lucide [name]="sortIcon('entityType')" [size]="13"></i-lucide>
+            </th>
+            <th>Record</th>
+            <th class="sortable" (click)="sort('outcome')">
+              Outcome
+              <i-lucide [name]="sortIcon('outcome')" [size]="13"></i-lucide>
+            </th>
+            <th>Company</th>
+            <th>Branch</th>
+            <th>Request ID</th>
+            <th style="width: 108px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.id) {
+            <tr>
+              <td class="text-muted" style="white-space: nowrap">
+                {{ row.occurredAtUtc | date: 'dd MMM yyyy, HH:mm:ss' : 'UTC' }}
+              </td>
+              <td>{{ displayActor(row) }}</td>
+              <td>
+                @if (row.moduleCode) {
+                  <span class="badge">{{ row.moduleCode }}</span>
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </td>
+              <td style="font-weight: 600">{{ row.actionCode }}</td>
+              <td>{{ row.entityType }}</td>
+              <td class="text-muted">{{ row.entityId || '—' }}</td>
+              <td><base-pill [status]="outcomeTone(row.outcome)" [label]="row.outcome"></base-pill></td>
+              <td class="text-muted">{{ row.companyId ?? '—' }}</td>
+              <td class="text-muted">{{ row.branchId ?? '—' }}</td>
+              <td class="text-muted audit-request" [title]="row.requestId || ''">
+                {{ row.requestId || '—' }}
+              </td>
+              <td>
+                <div style="display: flex; gap: 6px">
+                  <base-button
+                    variant="secondary"
+                    size="sm"
+                    icon="eye"
+                    [iconOnly]="true"
+                    label="View details"
+                    (click)="openDetails(row)"
+                  ></base-button>
+                  <base-button
+                    variant="ghost"
+                    size="sm"
+                    icon="copy"
+                    [iconOnly]="true"
+                    label="Copy event id"
+                    (click)="copyId(row.id)"
+                  ></base-button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer audit-footer">
+      <div class="audit-page-size">
+        <label for="audit-size">Rows</label>
+        <select
+          id="audit-size"
+          class="input"
+          [ngModel]="size()"
+          (ngModelChange)="changeSize($event)"
+        >
+          @for (option of [10, 25, 50, 100]; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </div>
+      <base-pagination
+        [page]="page()"
+        [size]="size()"
+        [total]="total()"
+        (pageChange)="changePage($event)"
+      ></base-pagination>
+    </div>
+  }
+</div>
+
+<!-- Details -->
+<base-dialog
+  [open]="detailOpen()"
+  title="Audit Event"
+  (closeRequest)="closeDetails()"
+>
+  @if (detailLoading()) {
+    <div class="flex audit-state">
+      <span class="spinner spinner-lg" style="color: var(--accent)"></span>
+    </div>
+  } @else if (detailError()) {
+    <div class="audit-state audit-error">
+      <i-lucide name="triangle-alert" [size]="24"></i-lucide>
+      <div>{{ detailError() }}</div>
+    </div>
+  } @else if (detail(); as d) {
+    <div class="audit-detail">
+      <section>
+        <h3>General</h3>
+        <dl class="audit-dl">
+          <dt>Event ID</dt><dd>{{ d.id }}</dd>
+          <dt>Timestamp (UTC)</dt>
+          <dd>{{ d.occurredAtUtc | date: 'dd MMM yyyy, HH:mm:ss' : 'UTC' }}</dd>
+          <dt>Actor</dt>
+          <dd>{{ d.actorDisplayName || '—' }} @if (d.actorUserId) { <span class="text-muted">(#{{ d.actorUserId }})</span> }</dd>
+          <dt>Event type</dt><dd>{{ d.eventType || '—' }}</dd>
+          <dt>Module</dt><dd>{{ d.moduleCode || '—' }}</dd>
+          <dt>Action</dt><dd>{{ d.actionCode }}</dd>
+          <dt>Outcome</dt>
+          <dd><base-pill [status]="outcomeTone(d.outcome)" [label]="d.outcome"></base-pill></dd>
+          <dt>Entity</dt><dd>{{ d.entityType }} @if (d.entityId) { <span class="text-muted">#{{ d.entityId }}</span> }</dd>
+          <dt>Reason</dt><dd>{{ d.reason || '—' }}</dd>
+          <dt>Company</dt><dd>{{ d.companyId ?? '—' }}</dd>
+          <dt>Branch</dt><dd>{{ d.branchId ?? '—' }}</dd>
+        </dl>
+      </section>
+
+      <section>
+        <h3>Changes</h3>
+        @if (d.changes.length === 0) {
+          <p class="text-muted">
+            No field-level values were captured for this event. This is expected for
+            actions that do not modify a record (sign-in, export, posting).
+          </p>
+        } @else {
+          <div class="table-wrap">
+            <table class="btable">
+              <thead>
+                <tr>
+                  <th>Property</th>
+                  <th>Previous value</th>
+                  <th>New value</th>
+                  <th>Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (change of d.changes; track change.property) {
+                  <tr>
+                    <td style="font-weight: 600">{{ change.property }}</td>
+                    <td class="audit-value">{{ change.previousValue ?? '—' }}</td>
+                    <td class="audit-value">{{ change.newValue ?? '—' }}</td>
+                    <td><span class="badge">{{ change.changeType }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section>
+        <h3>Technical context</h3>
+        <dl class="audit-dl">
+          <dt>Request ID</dt><dd class="audit-value">{{ d.requestId || '—' }}</dd>
+          <dt>Correlation ID</dt><dd class="audit-value">{{ d.correlationId || '—' }}</dd>
+          <dt>Source</dt><dd>{{ d.source }}</dd>
+          <dt>Error code</dt><dd>{{ d.errorCode || '—' }}</dd>
+          @if (d.ipAddress) {
+            <dt>IP address</dt><dd class="audit-value">{{ d.ipAddress }}</dd>
+          }
+        </dl>
+      </section>
+    </div>
+  }
+
+  <div class="dialog-inner-footer">
+    <base-button variant="secondary" (click)="closeDetails()">Close</base-button>
+  </div>
+</base-dialog>

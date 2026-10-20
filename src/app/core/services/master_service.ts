@@ -1558,6 +1558,8 @@ export interface PurchaseDto {
   paymentTypeID?: number | null;
   paymentMethodID?: number | null;
   statusID: number;
+  statusCode?: string | null;
+  statusName?: string | null;
   remarks?: string | null;
   isActive: boolean;
   createdByUserID: number;
@@ -2198,6 +2200,10 @@ export interface PaymentLookupsDto {
   paymentMethods: LookupItem[];
   businessPartners: LookupItem[];
 }
+export interface PaymentDocumentLookupDto {
+  documentType: string; documentId: number; referenceNumber: string; partyId?: number | null; partyName?: string | null;
+  documentDate: string; invoiceTotal: number; paidAmount: number; outstandingAmount: number; statusCode: string;
+}
 
 export interface PaymentDto {
   paymentId: number;
@@ -2213,6 +2219,8 @@ export interface PaymentDto {
   referenceNo?: string | null;
   remarks?: string | null;
   statusID: number;
+  statusCode?: string | null;
+  statusName?: string | null;
   createdByUserID: number;
   createdAt: string;
   updatedByUserID?: number | null;
@@ -2250,9 +2258,12 @@ export interface UpdatePaymentRequest {
 export class PaymentService {
   constructor(private readonly http: HttpClient) {}
 
-  getPaged(page: number = 1, size: number = 10, search: string = ''): Promise<PaginatedResult<PaymentDto>> {
+  getPaged(page: number = 1, size: number = 10, search: string = '', dateFrom?: string, dateTo?: string, statusCode?: string): Promise<PaginatedResult<PaymentDto>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (search) params = params.set('search', search);
+    if (dateFrom) params = params.set('dateFrom', dateFrom);
+    if (dateTo) params = params.set('dateTo', dateTo);
+    if (statusCode) params = params.set('statusCode', statusCode);
     return firstValueFrom(this.http.get<PaginatedResult<PaymentDto>>('/api/payments', { params }));
   }
 
@@ -2262,6 +2273,11 @@ export class PaymentService {
 
   getNextNumber(): Promise<string> {
     return firstValueFrom(this.http.get<string>('/api/payments/next-number'));
+  }
+  getDocumentLookups(documentType: string, search: string = ''): Promise<PaymentDocumentLookupDto[]> {
+    let params = new HttpParams().set('documentType', documentType).set('page', 1).set('size', 50);
+    if (search) params = params.set('search', search);
+    return firstValueFrom(this.http.get<PaymentDocumentLookupDto[]>('/api/payments/document-lookups', { params }));
   }
 
   getById(id: number): Promise<PaymentDto> {
@@ -2280,3 +2296,5 @@ export class PaymentService {
     return firstValueFrom(this.http.delete<void>(`/api/payments/${id}`)).then(() => undefined);
   }
 }
+
+

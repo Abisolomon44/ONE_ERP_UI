@@ -18,6 +18,19 @@
   overflow: hidden;
 }
 
+/* ---------- Full view (shared control: shared/full-view.ts) ----------
+   Overlay the whole viewport so the entry workstation is not clipped by
+   the shell sidebar/header. Opaque, theme-aware background; content uses
+   the normal flex column flow with a scrollable middle section. */
+.sales-page.se-full-view {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  border-radius: 0;
+  background: var(--bg);
+  padding: 10px;
+}
+
 /* ---------- Top ERP toolbar (dark navy, dense) ---------- */
 .se-topbar {
   display: flex;

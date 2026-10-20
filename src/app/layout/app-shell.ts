@@ -7,6 +7,7 @@ import { ThemeService } from '../core/services/theme.service';
 import { NavigationStoreService } from '../core/services/navigation-store.service';
 import { BaseButton } from '../shared/base-button';
 import { BaseToast } from '../shared/base-feedback';
+import { NotificationBell } from './notification-bell';
 
 interface WorkspaceNode {
   workspace: { id: number; code: string; name: string; icon?: string | null };
@@ -15,7 +16,15 @@ interface WorkspaceNode {
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LucideAngularModule, BaseButton, BaseToast],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    LucideAngularModule,
+    BaseButton,
+    BaseToast,
+    NotificationBell,
+  ],
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.css',
 })

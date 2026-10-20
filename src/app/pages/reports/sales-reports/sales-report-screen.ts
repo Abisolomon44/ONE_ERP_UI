@@ -56,7 +56,7 @@ export class SalesReportScreen implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const cfg = this.config();
-    if (!cfg) return;
+    if (!cfg || cfg.available === false) return;
     this.canView.set(cfg.permissions.some((p) => this.perm.has(p)));
     if (!this.canView()) return;
     this.size.set(cfg.defaultSize ?? 50);

@@ -1,4 +1,4 @@
-<div class="sale-entry-popup-overlay" (click)="onCancel()">
+<div class="sale-entry-popup-overlay" (click)="requiredContext ? null : onCancel()">
   <div class="sale-entry-popup" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="popup-title">
 
     <!-- Header -->
@@ -8,13 +8,13 @@
           <lucide-icon name="file-text" size="18"></lucide-icon>
         </div>
         <div class="header-text">
-          <h2 id="popup-title">Sale Entry</h2>
-          <p class="subtitle">Confirm your billing context before creating the invoice</p>
+          <h2 id="popup-title">{{ contextTitle }}</h2>
+          <p class="subtitle">{{ contextSubtitle }}</p>
         </div>
       </div>
       <div class="header-actions">
         <span class="step-badge">Step 1 of 2</span>
-        <button class="close-btn" type="button" (click)="onCancel()" aria-label="Close popup">
+        <button class="close-btn" type="button" (click)="onCancel()" [hidden]="requiredContext" aria-label="Close popup">
           <lucide-icon name="x" size="18"></lucide-icon>
         </button>
       </div>
@@ -40,6 +40,7 @@
               <span class="alert-title">Unable to load billing context</span>
               <span class="alert-text">{{ errorMessage() }}</span>
             </div>
+            <button class="btn btn-secondary" type="button" (click)="retryLoad()" [disabled]="loading() || validating()">Retry</button>
           </div>
         }
 
@@ -49,6 +50,20 @@
             <lucide-icon name="building-2" size="14"></lucide-icon>
             <h3>Business Context</h3>
             <span class="section-rule"></span>
+          </div>
+          <div class="form-field assignment-field">
+            <label class="field-label" for="ctx-assignment">Assigned Counter</label>
+            <div class="select-wrap">
+              <select id="ctx-assignment" class="field-select" [ngModel]="selectedAssignmentId()"
+                (ngModelChange)="selectAssignment($event)" [disabled]="loading() || validating() || !availableAssignments().length"
+                aria-label="Select one of your active counter assignments">
+                <option [ngValue]="null">{{ availableAssignments().length ? 'Select assigned counter…' : 'No assigned counter for this context' }}</option>
+                @for (a of availableAssignments(); track a.assignmentId) {
+                  <option [ngValue]="a.assignmentId">{{ assignmentLabel(a) }}</option>
+                }
+              </select>
+              <lucide-icon class="select-caret" name="chevron-down" size="15"></lucide-icon>
+            </div>
           </div>
           <div class="field-grid two-col">
             <div class="form-field">
@@ -113,6 +128,23 @@
                 <lucide-icon class="select-caret" name="chevron-down" size="15"></lucide-icon>
               </div>
             </div>
+            @if (requireWarehouse) {
+              <div class="form-field span-2">
+                <label class="field-label" for="ctx-warehouse">Warehouse</label>
+                <div class="select-wrap">
+                  <select id="ctx-warehouse" class="field-select" [(ngModel)]="selectedWarehouseId" [disabled]="loading() || !selectedBranchId || !context()?.counter">
+                    <option [ngValue]="null">Select warehouse…</option>
+                    @for (w of context()?.warehouses ?? []; track w.id) {
+                      <option [ngValue]="w.id">{{ w.name }} ({{ w.code }})</option>
+                    }
+                  </select>
+                  <lucide-icon class="select-caret" name="chevron-down" size="15"></lucide-icon>
+                </div>
+                @if (!context()?.warehouses?.length && context()?.counter) {
+                  <small class="field-hint">No active warehouse is available for this company and branch.</small>
+                }
+              </div>
+            }
           </div>
         </section>
 
@@ -137,7 +169,7 @@
                 </div>
               } @else {
                 <div class="info-empty">
-                  <lucide-icon name="alert-triangle" size="15"></lucide-icon>
+                  <lucide-icon name="triangle-alert" size="15"></lucide-icon>
                   <span>No default counter assigned</span>
                 </div>
               }
@@ -156,7 +188,7 @@
                 </div>
               } @else {
                 <div class="info-empty">
-                  <lucide-icon name="alert-triangle" size="15"></lucide-icon>
+                  <lucide-icon name="triangle-alert" size="15"></lucide-icon>
                   <span>Operator information unavailable</span>
                 </div>
               }
@@ -202,7 +234,7 @@
             </div>
           } @else {
             <div class="session-warning">
-              <lucide-icon name="alert-triangle" size="17"></lucide-icon>
+              <lucide-icon name="triangle-alert" size="17"></lucide-icon>
               <div class="warning-content">
                 <span class="warning-title">No active POS session found</span>
                 <span class="warning-text">Please open a POS session from the POS Sessions page before starting Sale Entry.</span>
@@ -231,7 +263,7 @@
         <button class="btn btn-secondary" type="button" (click)="onCancel()" [disabled]="validating()">
           Cancel
         </button>
-        <button class="btn btn-primary" type="button" (click)="onContinue()" [disabled]="validating()">
+        <button class="btn btn-primary" type="button" (click)="onContinue()" [disabled]="!contextReady || loading() || validating()">
           @if (validating()) {
             <span class="btn-spinner"></span>
             <span>Validating&hellip;</span>

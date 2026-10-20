@@ -9,11 +9,23 @@
   --prp-rail-w: 224px;
 }
 
+:host-context(.rp-full-view) { display: block; height: 100%; min-height: 0; }
+
 .prp {
   display: grid;
   grid-template-columns: var(--prp-rail-w) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+}
+
+/* Full Page Mode uses a fixed subgroup rail next to the selected report. */
+:host-context(.rp-full-view) .prp {
+  box-sizing: border-box;
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 0;
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
 }
 
 /* ---------- Vertical rail ---------- */
@@ -23,20 +35,43 @@
   gap: 3px;
   position: sticky;
   top: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border, #e2e8f0);
   background: var(--surface);
-  border-radius: var(--radius-lg, 14px);
-  padding: 10px;
+  border-radius: 12px;
+  padding: 9px;
   box-shadow: var(--shadow-sm);
 }
 
+:host-context(.rp-full-view) .rp-tabs {
+  position: static;
+  box-sizing: border-box;
+  height: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 0;
+  background: #102a43;
+  padding: 12px 9px;
+  box-shadow: none;
+}
+
+:host-context(.rp-full-view) .rp-tabs-caption { color: #94a3b8; }
+:host-context(.rp-full-view) .rp-tab { color: #cbd5e1; }
+:host-context(.rp-full-view) .rp-tab:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+:host-context(.rp-full-view) .rp-tab.active,
+:host-context(.rp-full-view) .rp-tab.active:hover { background: #2563eb; color: #fff; }
+:host-context(.rp-full-view) .rp-tab.active::before { display: none; }
+:host-context(.rp-full-view) .rp-tab:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+
 .rp-tabs-caption {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.8px;
   color: var(--text-3);
-  padding: 6px 10px 8px;
+  padding: 6px 10px 9px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -50,8 +85,9 @@
   width: 100%;
   border: 0;
   background: transparent;
-  border-radius: var(--radius-sm, 6px);
-  padding: 9px 11px;
+  border-radius: 7px;
+  min-height: 38px;
+  padding: 8px 11px;
   font-family: var(--font-family);
   font-size: 13px;
   font-weight: 500;
@@ -67,7 +103,7 @@
 }
 
 .rp-tab.active {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent, #2563eb) 10%, var(--surface, #fff));
   color: var(--accent);
   font-weight: 700;
 }
@@ -96,6 +132,14 @@
 .rp-content {
   min-width: 0;
   min-height: 320px;
+}
+
+:host-context(.rp-full-view) .rp-content {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  background: var(--bg, #f5f7fa);
 }
 
 .prp-pane.hidden {
@@ -128,4 +172,23 @@
   .rp-tab.active::before {
     display: none;
   }
+}
+
+@media (max-width: 1100px) {
+  :host-context(.rp-full-view) .prp { grid-template-columns: 172px minmax(0, 1fr); }
+  :host-context(.rp-full-view) .rp-tabs { flex-direction: column; flex-wrap: nowrap; }
+  :host-context(.rp-full-view) .rp-tabs-caption { flex-basis: auto; padding: 6px 10px 9px; }
+  :host-context(.rp-full-view) .rp-tab { width: 100%; }
+}
+
+@media (max-width: 720px) {
+  :host-context(.rp-full-view) .prp { grid-template-columns: 138px minmax(0, 1fr); }
+  :host-context(.rp-full-view) .rp-tabs { padding: 8px 6px; }
+  :host-context(.rp-full-view) .rp-tab { gap: 6px; padding: 7px 5px; font-size: 11px; }
+  :host-context(.rp-full-view) .rp-content { padding: 8px; }
+}
+
+@media (max-width: 720px) {
+  .rp-tabs { gap: 5px; padding: 8px; }
+  .rp-tab { min-height: 36px; }
 }

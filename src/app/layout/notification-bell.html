@@ -1,0 +1,70 @@
+@if (visible()) {
+  <div class="nb-wrap" (click)="stop($event)">
+    <button
+      class="nb-btn"
+      type="button"
+      [attr.aria-expanded]="open()"
+      aria-haspopup="true"
+      [attr.aria-label]="unread() > 0 ? 'Notifications, ' + unread() + ' unread' : 'Notifications'"
+      (click)="toggle($event)"
+    >
+      <i-lucide name="bell" [size]="18"></i-lucide>
+      @if (unread() > 0) {
+        <span class="nb-badge">{{ badgeLabel() }}</span>
+      }
+    </button>
+
+    @if (open()) {
+      <div class="nb-panel" role="dialog" aria-label="Recent notifications">
+        <div class="nb-head">
+          <span class="nb-title">Notifications</span>
+          @if (canManage() && unread() > 0) {
+            <button class="nb-link" type="button" (click)="markAllRead($event)">
+              Mark all read
+            </button>
+          }
+        </div>
+
+        @if (loading()) {
+          <div class="nb-state">
+            <span class="spinner"></span>
+            <span>Loading…</span>
+          </div>
+        } @else if (error()) {
+          <div class="nb-state nb-error">
+            <i-lucide name="triangle-alert" [size]="18"></i-lucide>
+            <span>{{ error() }}</span>
+            <button class="nb-link" type="button" (click)="load()">Retry</button>
+          </div>
+        } @else if (items().length === 0) {
+          <div class="nb-state">
+            <i-lucide name="inbox" [size]="20"></i-lucide>
+            <span>You have no notifications yet.</span>
+          </div>
+        } @else {
+          <ul class="nb-list">
+            @for (item of items(); track item.id) {
+              <li class="nb-item" [class.unread]="!item.isRead">
+                <button class="nb-item-btn" type="button" (click)="openItem(item, $event)">
+                  <div class="nb-item-top">
+                    <span class="nb-dot" [class]="'tone-' + severityTone(item.severity)"></span>
+                    <span class="nb-item-title">{{ item.title }}</span>
+                  </div>
+                  <div class="nb-item-msg">{{ item.message }}</div>
+                  <div class="nb-item-meta">
+                    <span>{{ item.createdAtUtc | date: 'dd MMM, HH:mm' : 'UTC' }} UTC</span>
+                    <span class="nb-module">{{ item.sourceModule }}</span>
+                  </div>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+
+        <a class="nb-footer" routerLink="/notifications" (click)="open.set(false)">
+          View all notifications
+        </a>
+      </div>
+    }
+  </div>
+}

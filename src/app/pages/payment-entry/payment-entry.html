@@ -1,7 +1,9 @@
 <div class="page">
   <header class="page-head">
     <div>
-      <h1>{{ editingId ? 'Edit Payment' : 'New Payment' }} {{ paymentNo ? '#' + paymentNo : '' }}</h1>
+      <h1>{{ editingId ? 'Edit Payment' : 'New Payment' }}</h1>
+      @if (paymentNo) { <p class="muted">Payment Number Preview: {{ paymentNo }}</p> }
+      @if (editingId && !isEditable()) { <span class="badge">Posted — Read Only</span> }
       <p class="muted">Record a common payment against any reference (purchase, sale, expense…).</p>
     </div>
     <button class="btn ghost" (click)="resetForm()">New</button>
@@ -13,7 +15,7 @@
     <section class="card">
       <div class="grid">
         <label><span>Payment Type *</span>
-          <select [(ngModel)]="paymentTypeId" [disabled]="!canManage()">
+          <select [(ngModel)]="paymentTypeId" [disabled]="!canManage() || !isEditable()">
             <option [ngValue]="null">— Select —</option>
             @for (t of lookups()?.paymentTypes ?? []; track t.id) {
               <option [ngValue]="t.id">{{ t.name }} ({{ t.code }})</option>
@@ -21,7 +23,7 @@
           </select>
         </label>
         <label><span>Payment Method *</span>
-          <select [(ngModel)]="paymentMethodId" [disabled]="!canManage()">
+          <select [(ngModel)]="paymentMethodId" [disabled]="!canManage() || !isEditable()">
             <option [ngValue]="null">— Select —</option>
             @for (m of lookups()?.paymentMethods ?? []; track m.id) {
               <option [ngValue]="m.id">{{ m.name }} ({{ m.code }})</option>
@@ -29,34 +31,52 @@
           </select>
         </label>
         <label><span>Business Partner</span>
-          <select [(ngModel)]="businessPartnerId" [disabled]="!canManage()">
+          <select [(ngModel)]="businessPartnerId" [disabled]="!canManage() || !isEditable()">
             <option [ngValue]="null">— None —</option>
             @for (b of lookups()?.businessPartners ?? []; track b.id) {
               <option [ngValue]="b.id">{{ b.name }} ({{ b.code }})</option>
             }
           </select>
         </label>
-        <label><span>Reference Type *</span>
-          <input [(ngModel)]="referenceType" [disabled]="!canManage()" />
+        <label><span>Document Type *</span>
+          <select [(ngModel)]="referenceType" (ngModelChange)="loadDocuments()" [disabled]="!canManage() || !isEditable()">
+            <option value="SALES">Sales Invoice</option><option value="PURCHASE">Purchase Invoice</option>
+          </select>
         </label>
-        <label><span>Reference Id *</span>
-          <input type="number" [(ngModel)]="referenceId" [disabled]="!canManage()" />
+        <label><span>Document Search</span>
+          <input [(ngModel)]="documentSearch" (keyup.enter)="loadDocuments()" placeholder="Invoice number or party" [disabled]="!canManage() || !isEditable()" />
+        </label>
+        <label class="full"><span>Reference Document *</span>
+          <select [ngModel]="referenceId" (ngModelChange)="selectDocument($event)" [disabled]="!canManage() || !isEditable() || documentLoading">
+            <option [ngValue]="null">{{ documentLoading ? 'Loading…' : 'Select eligible posted document' }}</option>
+            @for (d of documents(); track d.documentType + '-' + d.documentId) {
+              <option [ngValue]="d.documentId">{{ d.referenceNumber }} — {{ d.partyName || d.partyId }} — Outstanding {{ d.outstandingAmount | number:'1.2-2' }}</option>
+            }
+          </select>
         </label>
         <label><span>Amount *</span>
-          <input type="number" min="0" step="0.01" [(ngModel)]="amount" [disabled]="!canManage()" />
+          <input type="number" min="0" step="0.01" [(ngModel)]="amount" [disabled]="!canManage() || !isEditable()" />
         </label>
         <label><span>Payment Date</span>
-          <input type="date" [(ngModel)]="paymentDate" [disabled]="!canManage()" />
+          <input type="date" [(ngModel)]="paymentDate" [disabled]="!canManage() || !isEditable()" />
         </label>
         <label><span>Reference No</span>
-          <input [(ngModel)]="referenceNo" [disabled]="!canManage()" />
+          <input [(ngModel)]="referenceNo" [disabled]="!canManage() || !isEditable()" />
         </label>
         <label class="full"><span>Remarks</span>
-          <textarea [(ngModel)]="remarks" rows="2" [disabled]="!canManage()"></textarea>
+          <textarea [(ngModel)]="remarks" rows="2" [disabled]="!canManage() || !isEditable()"></textarea>
         </label>
       </div>
+      @if (selectedDocument; as d) {
+        <div class="allocation-preview">
+          <span>Total: {{ d.invoiceTotal | number:'1.2-2' }}</span>
+          <span>Paid: {{ d.paidAmount | number:'1.2-2' }}</span>
+          <span>Outstanding: {{ d.outstandingAmount | number:'1.2-2' }}</span>
+          <strong>Remaining preview: {{ remainingPreview | number:'1.2-2' }}</strong>
+        </div>
+      }
       <div class="actions">
-        <button class="btn primary" (click)="save()" [disabled]="!canManage()">
+        <button class="btn primary" (click)="save()" [disabled]="!canManage() || saving || loading || !isEditable()">
           <lucide-icon name="save"></lucide-icon> Save
         </button>
       </div>

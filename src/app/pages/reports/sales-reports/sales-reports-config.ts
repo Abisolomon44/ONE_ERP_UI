@@ -27,6 +27,8 @@ export interface SalesReportScreenConfig {
   label: string;
   icon: string;
   description: string;
+  /** False for catalogue entries intentionally added without inventing an API/query. */
+  available?: boolean;
   permissions: string[];
   defaultSize?: number;
   kpiCards?: boolean;
@@ -57,7 +59,7 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
   {
     id: 'overview',
     label: 'Sales Overview',
-    icon: 'layout-dashboard',
+    icon: 'chart-no-axes-column',
     description: 'High-level overview of sales value, trend and breakdowns.',
     permissions: ['sales.view'],
     kpiCards: true,
@@ -108,7 +110,7 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
   {
     id: 'detail',
     label: 'Sales Detail',
-    icon: 'package',
+    icon: 'file-text',
     description: 'Sold item lines with quantities, rates, tax split and totals.',
     permissions: ['sales.view'],
     drill: true,
@@ -158,7 +160,7 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
   {
     id: 'product',
     label: 'Product-wise Sales',
-    icon: 'boxes',
+    icon: 'package',
     description: 'Quantity, value and tax position per product.',
     permissions: ['sales.view'],
     drill: true,
@@ -180,7 +182,7 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
   {
     id: 'customer',
     label: 'Customer-wise Sales',
-    icon: 'book-user',
+    icon: 'users',
     description: 'Sales value and payment position per customer.',
     permissions: ['sales.view'],
     defaultSize: 50,
@@ -237,7 +239,7 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
   {
     id: 'monthly',
     label: 'Monthly Sales',
-    icon: 'calendar',
+    icon: 'calendar-range',
     description: 'Month-by-month sales totals with tax and payment position.',
     permissions: ['sales.view'],
     defaultSize: 50,
@@ -259,10 +261,26 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
       { key: 'balance', label: 'Balance', type: 'amount', total: true },
     ],
   },
+  ...[
+    ['category-wise', 'Category-wise Sales', 'package'],
+    ['brand-wise', 'Brand-wise Sales', 'tag'],
+    ['yearly', 'Yearly Sales', 'calendar-range'],
+    ['salesperson-wise', 'Salesperson-wise Sales', 'user'],
+    ['branch-wise', 'Branch-wise Sales', 'building-2'],
+    ['discount', 'Discount Report', 'percent'],
+    ['sales-return-register', 'Sales Return Register', 'rotate-ccw'],
+    ['sales-return-analysis', 'Sales Return Analysis', 'chart-no-axes-column'],
+    ['cancelled', 'Cancelled Sales', 'circle-alert'],
+    ['credit-sales', 'Credit Sales', 'credit-card'],
+    ['cash-sales', 'Cash Sales', 'wallet'],
+    ['sales-trend', 'Sales Trend', 'chart-no-axes-column'],
+    ['top-selling', 'Top-Selling Products', 'award'],
+    ['average-invoice-value', 'Average Invoice Value', 'calculator'],
+  ].map(([id, label, icon]) => catalogueOnly(id, label, icon)),
   {
     id: 'tax',
     label: 'Tax / GST Analysis',
-    icon: 'receipt',
+    icon: 'calculator',
     description: 'GST/CESS values per sales line or grouped by rate, HSN and more.',
     permissions: ['sales.view'],
     drill: true,
@@ -313,7 +331,7 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
   {
     id: 'payments',
     label: 'Payment Analysis',
-    icon: 'circle-dollar-sign',
+    icon: 'wallet',
     description: 'Payments received against sales invoices with allocation position.',
     permissions: ['sales.view'],
     drill: true,
@@ -341,7 +359,7 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
   {
     id: 'outstanding',
     label: 'Outstanding',
-    icon: 'hourglass',
+    icon: 'circle-alert',
     description: 'Invoices with a balance, reconciled against payment allocations.',
     permissions: ['sales.view'],
     drill: true,
@@ -370,7 +388,7 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
   {
     id: 'pos',
     label: 'POS / Source Analysis',
-    icon: 'shopping-cart',
+    icon: 'monitor',
     description: 'Sales split by source type and POS session.',
     permissions: ['sales.view'],
     drill: true,
@@ -408,7 +426,7 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
   {
     id: 'price-list',
     label: 'Price List Analysis',
-    icon: 'badge-pound-sterling',
+    icon: 'tags',
     description: 'Sales value per price list, or per product within price lists.',
     permissions: ['sales.view'],
     defaultSize: 50,
@@ -441,7 +459,7 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
   {
     id: 'allocation',
     label: 'Payment Allocation',
-    icon: 'scale',
+    icon: 'receipt',
     description: 'Allocation-level reconciliation of payments against invoices.',
     permissions: ['sales.view'],
     drill: true,
@@ -467,6 +485,19 @@ export const SALES_REPORT_CONFIGS: SalesReportScreenConfig[] = [
     ],
   },
 ];
+
+function catalogueOnly(id: string, label: string, icon: string): SalesReportScreenConfig {
+  return {
+    id,
+    label,
+    icon,
+    description: 'Sales report catalogue entry.',
+    available: false,
+    permissions: ['sales.view'],
+    filters: [],
+    columns: () => [],
+  };
+}
 
 function groupDim(group: string | null): SalesReportColumn[] {
   if (!group || group === 'none') return [];

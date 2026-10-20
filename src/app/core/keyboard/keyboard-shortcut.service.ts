@@ -119,6 +119,8 @@ export class KeyboardShortcutService {
   private isEditable(target: EventTarget | null): boolean {
     const el = target as HTMLElement | null;
     if (!el) return false;
+    if (el.isContentEditable || el.getAttribute('role') === 'textbox') return true;
+    if (el.tagName === 'SELECT') return true;
     if (el.tagName === 'TEXTAREA') return true;
     if (el.tagName === 'INPUT') {
       const type = (el as HTMLInputElement).type?.toLowerCase();

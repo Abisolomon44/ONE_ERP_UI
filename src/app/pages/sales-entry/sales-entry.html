@@ -1,4 +1,4 @@
-<div class="page sales-page">
+<div class="page sales-page" [class.se-full-view]="fullView.isFullView()">
   <!-- ============================================================
        TOP ERP TOOLBAR (dark, dense) — actions live here ONLY
        ============================================================ -->
@@ -40,6 +40,7 @@
         <kbd>Esc</kbd>
       </button>
       <span class="se-toolbar-sep"></span>
+      <app-full-view-toggle></app-full-view-toggle>
       <button
         class="se-btn se-btn-icon"
         type="button"

@@ -1,0 +1,7 @@
+.filters { display:flex; gap:1rem; align-items:end; flex-wrap:wrap; }
+.filters label { display:flex; flex-direction:column; gap:.35rem; }
+.filters .check { flex-direction:row; align-items:center; }
+.filters input:not([type='checkbox']) { min-width:18rem; }
+.btn { padding:.55rem 1rem; border-radius:.4rem; border:1px solid var(--border-color,#cbd5e1); }
+.btn.primary { background:var(--primary,#2563eb); color:#fff; }
+.num { text-align:right; }

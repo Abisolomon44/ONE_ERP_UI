@@ -42,6 +42,23 @@
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
+.multi-select.card-mode .ms-trigger {
+  display: none;
+}
+
+.multi-select.card-mode .ms-dropdown {
+  position: static;
+  min-width: 0;
+  max-height: none;
+  box-shadow: none;
+  border-radius: 8px;
+  animation: none;
+}
+
+.multi-select.card-mode .ms-footer {
+  display: none;
+}
+
 .ms-trigger:hover:not(.disabled) {
   border-color: var(--accent);
 }
@@ -162,6 +179,25 @@
   transition: background var(--transition-fast);
 }
 
+.ms-card-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  padding: 10px;
+  max-height: 260px;
+}
+
+.ms-card-options .ms-option {
+  min-height: 52px;
+  border: 1px solid var(--border);
+  background: var(--surface-2, #fafbfc);
+}
+
+.ms-card-options .ms-option.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
 .ms-option:hover:not(.disabled) {
   background: var(--accent-soft);
 }
@@ -188,6 +224,13 @@
   text-align: center;
   color: var(--text-3);
   font-size: 13px;
+}
+
+.ms-hint {
+  padding: 6px 10px;
+  color: var(--text-3);
+  font-size: 11px;
+  text-align: center;
 }
 
 .ms-footer {

@@ -1,5 +1,12 @@
 <div class="card">
   <h2>Payment Ledger</h2>
+  <div class="filters">
+    <input [value]="search()" (input)="search.set($any($event.target).value)" (keyup.enter)="applySearch()" placeholder="Search payment, reference or remarks" />
+    <input type="date" [(ngModel)]="dateFrom" aria-label="From date" />
+    <input type="date" [(ngModel)]="dateTo" aria-label="To date" />
+    <select [(ngModel)]="statusCode" aria-label="Status"><option value="">All statuses</option><option value="DRAFT">Draft</option><option value="POSTED">Posted</option></select>
+    <button type="button" class="btn" (click)="applySearch()">Search</button>
+  </div>
   @if (loading()) {
     <div class="empty">Loading…</div>
   } @else if (!rows().length) {
@@ -23,18 +30,21 @@
           <tr>
             <td>{{ p.paymentNo }}</td>
             <td>{{ p.paymentDate ? (p.paymentDate | slice: 0 : 10) : '' }}</td>
-            <td>{{ p.paymentTypeID }}</td>
-            <td>{{ p.paymentMethodID }}</td>
+            <td>{{ typeName(p.paymentTypeID) }}</td>
+            <td>{{ methodName(p.paymentMethodID) }}</td>
             <td>{{ p.referenceType }} #{{ p.referenceId }}</td>
             <td class="num">{{ p.amount | number: '1.2-2' }}</td>
-            <td><span class="badge">{{ p.statusID }}</span></td>
+            <td><span class="badge">{{ statusLabel(p) }}</span></td>
             <td class="row-actions">
-              <button class="icon" (click)="edit(p)" [disabled]="!canManage()"><lucide-icon name="pencil"></lucide-icon></button>
-              <button class="icon danger" (click)="remove(p)" [disabled]="!canManage()"><lucide-icon name="trash-2"></lucide-icon></button>
+              @if (canEdit(p)) {
+                <button class="icon" (click)="edit(p)"><lucide-icon name="pencil"></lucide-icon></button>
+                <button class="icon danger" (click)="remove(p)"><lucide-icon name="trash-2"></lucide-icon></button>
+              } @else { <span class="muted">Read only</span> }
             </td>
           </tr>
         }
       </tbody>
     </table>
+    <div class="pager"><button type="button" (click)="previousPage()" [disabled]="page() === 1">Prev</button><span>Page {{ page() }}</span><button type="button" (click)="nextPage()" [disabled]="page() * pageSize >= total()">Next</button></div>
   }
 </div>

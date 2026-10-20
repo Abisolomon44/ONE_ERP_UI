@@ -18,7 +18,9 @@
       }
     </div>
 
-    @if (!canView()) {
+    @if (cfg.available === false) {
+      <p class="empty">This report is now listed. Its query and data view have not been added yet.</p>
+    } @else if (!canView()) {
       <p class="empty">You do not have permission to view this report.</p>
     } @else {
       <div class="prs-filterbox">

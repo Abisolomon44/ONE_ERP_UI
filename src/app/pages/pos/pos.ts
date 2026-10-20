@@ -12,10 +12,17 @@ import {
   CreateSalesPaymentInput,
   LookupItem,
 } from '../../core/services/sales.service';
-import { ProductDto, StockService, PaginatedResult } from '../../core/services/master_service';
+import { AdministrationService, ProductDto, StockService, PaginatedResult } from '../../core/services/master_service';
 import { ToastService } from '../../core/services/toast.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { KeyboardShortcutService } from '../../core/keyboard/keyboard-shortcut.service';
+import { PosService, POSHoldBillDto, POSSessionDto } from '../../core/services/pos_service';
+import { BillingMasterService, PriceListDto, PriceListDetailDto } from '../../core/services/master_service';
+import { FullViewService, FullViewToggle } from '../../shared/full-view';
+import { ThemeService } from '../../core/services/theme.service';
+import { Router } from '@angular/router';
+import { SaleEntryContextPopupComponent } from '../sales-entry/sale-entry-context-popup.component';
+import { SaleEntryContextResponse, SaleEntryContextService } from '../../core/services/sale-entry-context.service';
 
 type PosMode = 'touch' | 'scan' | 'search';
 type ProductViewMode = 'grid' | 'list';
@@ -46,7 +53,7 @@ interface SaleSession {
   branchId: number | null;
   warehouseId: number | null;
   salesperson: string;
-  priceList: string;
+  priceList: number | null;
   date: string;
   billDiscount: number;
   paymentMethodID: number | null;
@@ -64,7 +71,7 @@ interface SaleSession {
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, LucideAngularModule],
+  imports: [FormsModule, DecimalPipe, LucideAngularModule, FullViewToggle, SaleEntryContextPopupComponent],
   templateUrl: './pos.html',
   styleUrl: './pos.css',
 })
@@ -72,21 +79,44 @@ export class PosPage implements OnInit {
   private readonly svc = inject(SalesService);
   private readonly http = inject(HttpClient);
   private readonly stockSvc = inject(StockService);
+  private readonly administration = inject(AdministrationService);
+  private readonly posSvc = inject(PosService);
+  private readonly billing = inject(BillingMasterService);
   protected readonly toast = inject(ToastService);
   private readonly perm = inject(PermissionService);
   private readonly el = inject(ElementRef);
   protected readonly kb = inject(KeyboardShortcutService);
+  protected readonly fullView = inject(FullViewService);
+  protected readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
+  private readonly saleContext = inject(SaleEntryContextService);
   protected readonly Math = Math;
 
   private readonly barcode = viewChild<ElementRef<HTMLInputElement>>('barcode');
 
   protected readonly canView = signal(false);
   protected readonly canManage = signal(false);
+  protected readonly contextPopupOpen = signal(false);
+  protected readonly contextValidated = signal(false);
+  protected readonly activeContext = signal<SaleEntryContextResponse | null>(null);
   protected readonly loading = signal(false);
   protected readonly lookups = signal<SalesLookupsDto | null>(null);
   protected readonly saleSessions = signal<SaleSession[]>([]);
   protected readonly activeSaleId = signal<number | null>(null);
   protected readonly recentOpen = signal(false);
+  protected readonly shortcutHelpOpen = signal(false);
+  protected readonly selectedCartIndex = signal(0);
+  protected readonly posSession = signal<POSSessionDto | null>(null);
+  protected readonly closeSessionOpen = signal(false);
+  protected readonly closeSessionSubmitting = signal(false);
+  protected readonly closeSessionLoadingSummary = signal(false);
+  protected closingCash: number | null = null;
+  protected closingRemarks = '';
+  protected readonly heldBills = signal<POSHoldBillDto[]>([]);
+  protected readonly priceLists = signal<PriceListDto[]>([]);
+  protected readonly priceListDetails = signal<PriceListDetailDto[]>([]);
+  protected readonly holdLoading = signal(false);
+  protected readonly customerSaving = signal(false);
 
   protected branchId: number | null = null;
   protected warehouseId: number | null = null;
@@ -120,6 +150,8 @@ export class PosPage implements OnInit {
   protected readonly posMode = signal<PosMode>('touch');
   protected readonly viewMode = signal<ProductViewMode>('grid');
   protected readonly touchProducts = signal<ProductDto[]>([]);
+  protected readonly productsLoading = signal(false);
+  protected readonly productsLoadError = signal<string | null>(null);
   protected readonly stockByProduct = signal<Map<number, number>>(new Map());
   protected readonly activeCategory = signal<string>('All');
   protected readonly justAddedId = signal<number | null>(null);
@@ -140,21 +172,174 @@ export class PosPage implements OnInit {
   protected readonly holdList = computed(() => this.saleSessions().filter((s) => s.status === 'held' || s.status === 'parked'));
 
   private kbDeregs: (() => void)[] = [];
+  private posInitialized = false;
 
   async ngOnInit(): Promise<void> {
-    this.canView.set(this.perm.has('sales.view'));
+    this.fullView.enable();
+    this.canView.set(this.perm.has('sales.view') || this.perm.has('sales.pos.view'));
     this.canManage.set(this.perm.has('sales.manage') || this.perm.has('sales.pos.view'));
     this.registerShortcuts();
     if (this.canView()) {
-      await this.refreshLookups();
-      this.alignDefaultsFromLookups();
-      this.addSaleTab(true);
-      await this.loadTouchProducts();
-      await this.loadStock();
+      const snapshot = this.saleContext.getValidatedSnapshot();
+      if (snapshot) {
+        try {
+          const validation = await this.saleContext.validateContext(snapshot.request);
+          if (validation.isValid && validation.contextToken?.trim()) {
+            this.saleContext.cacheValidatedContext(snapshot.request, snapshot.context, validation.contextToken);
+            await this.enterPos(snapshot.context);
+          } else {
+            this.saleContext.clearValidatedContext();
+            this.contextPopupOpen.set(true);
+          }
+        } catch {
+          this.saleContext.clearValidatedContext();
+          this.contextPopupOpen.set(true);
+        }
+      } else {
+        this.contextPopupOpen.set(true);
+      }
+    }
+  }
+
+  protected async onContextContinue(event: { contextToken: string; context: SaleEntryContextResponse }): Promise<void> {
+    if (!event.contextToken?.trim()) return;
+    this.contextPopupOpen.set(false);
+    this.activeContext.set(event.context);
+    await this.enterPos(event.context);
+  }
+
+  protected sessionIsOpen(): boolean {
+    return this.contextValidated() && this.posSession()?.status === 1;
+  }
+
+  protected canCloseSession(): boolean {
+    const session = this.posSession();
+    const context = this.activeContext();
+    return this.perm.has('pos-sessions.edit') && this.sessionIsOpen() && !!session && !!context?.counter &&
+      session.posSessionId === context.posSession?.id && session.counterId === context.counter.id;
+  }
+
+  protected async openCloseSession(): Promise<void> {
+    if (!this.canCloseSession() || this.closeSessionSubmitting() || this.closeSessionLoadingSummary()) return;
+    this.closingCash = this.posSession()?.expectedClosingCash ?? 0;
+    this.closingRemarks = '';
+    this.closeSessionOpen.set(true);
+    const sessionId = this.posSession()!.posSessionId;
+    this.closeSessionLoadingSummary.set(true);
+    try {
+      const summary = await this.posSvc.shiftSummary(sessionId);
+      if (this.closeSessionOpen() && this.posSession()?.posSessionId === sessionId) {
+        const current = this.posSession()!;
+        this.posSession.set({ ...current, expectedClosingCash: summary.expectedClosingCash });
+        this.closingCash = summary.expectedClosingCash;
+      }
+    } catch (error: any) {
+      if (this.closeSessionOpen()) this.toast.error('Could not load expected cash for this shift', error?.error?.message ?? error?.message ?? '');
+    } finally {
+      this.closeSessionLoadingSummary.set(false);
+    }
+  }
+
+  protected cancelCloseSession(): void {
+    if (this.closeSessionSubmitting()) return;
+    this.closeSessionOpen.set(false);
+  }
+
+  protected async confirmCloseSession(): Promise<void> {
+    const session = this.posSession();
+    if (this.closeSessionSubmitting()) return;
+    if (!this.canCloseSession() || !session) {
+      this.toast.error('This POS session is no longer open or you are not authorized to close it.');
+      this.closeSessionOpen.set(false);
+      return;
+    }
+    if (this.closeSessionLoadingSummary()) return;
+    if (this.closingCash === null || !Number.isFinite(this.closingCash) || this.closingCash < 0) {
+      this.toast.error('Enter a valid actual closing cash amount.');
+      return;
+    }
+
+    this.closeSessionSubmitting.set(true);
+    try {
+      const actualClosingCash = this.closingCash;
+      await this.posSvc.closeSession(session.posSessionId, actualClosingCash, this.closingRemarks.trim() || undefined);
+      this.posSession.set({
+        ...session,
+        status: 2,
+        actualClosingCash,
+        cashDifference: actualClosingCash - session.expectedClosingCash,
+        closedAt: new Date().toISOString(),
+        closingRemarks: this.closingRemarks.trim() || null,
+      });
+      this.closeSessionOpen.set(false);
+      this.toast.success(`POS session ${session.sessionNumber} closed successfully. You remain signed in.`);
+    } catch (error: any) {
+      this.toast.error('Could not close POS session', error?.error?.message ?? error?.message ?? 'Please refresh and try again.');
+    } finally {
+      this.closeSessionSubmitting.set(false);
+    }
+  }
+
+  protected onContextCancel(): void {
+    this.contextPopupOpen.set(false);
+    this.saleContext.clearValidatedContext();
+    void this.router.navigate(['/sales'], { queryParams: { tab: 'list' } });
+  }
+
+  private async enterPos(context: SaleEntryContextResponse): Promise<void> {
+    if (this.posInitialized) return;
+    if (!context.company || !context.branch || !context.store || !context.counter || !context.operator || !context.posSession) {
+      this.saleContext.clearValidatedContext();
+      this.contextValidated.set(false);
+      this.contextPopupOpen.set(true);
+      return;
+    }
+    // Context validation is the gate for entering POS. Catalog and pricing are
+    // auxiliary data; a transient lookup failure must not trap the operator in
+    // the context popup after Continue has succeeded.
+    const companyId = context.company.id;
+    const branchId = context.branch.id;
+    const warehouseId = context.selectedWarehouseId ?? null;
+    const session = context.posSession;
+    this.companyId = companyId;
+    this.branchId = branchId;
+    this.warehouseId = warehouseId;
+    this.posSession.set({
+      posSessionId: session.id, id: session.id, companyId: context.company.id, companyName: context.company.name,
+      branchId: context.branch.id, branchName: context.branch.name, storeId: context.store.id, storeName: context.store.name,
+      counterId: context.counter.id, counterName: context.counter.name, counterAssignmentId: context.counter.assignmentId,
+      operatorId: context.operator.id, operatorNameSnapshot: context.operator.name, sessionNumber: session.sessionNumber,
+      openingCash: session.openingCash, expectedClosingCash: 0, actualClosingCash: 0, cashDifference: 0,
+      openedAt: session.openedAt, status: 1, createdAt: session.openedAt,
+    });
+    this.activeContext.set(context);
+    this.contextValidated.set(true);
+    this.contextPopupOpen.set(false);
+    this.posInitialized = true;
+    this.addSaleTab(true);
+
+    // Load supplementary POS data in the background. Keep the selected
+    // company/branch/warehouse from the validated context even if lookups
+    // return defaults for a different company or are temporarily unavailable.
+    const results = await Promise.allSettled([
+      (async () => {
+        await this.refreshLookups(companyId);
+        this.alignDefaultsFromLookups();
+        this.companyId = companyId;
+        this.branchId = branchId;
+        this.warehouseId = warehouseId;
+      })(),
+      this.loadTouchProducts(),
+      this.loadStock(),
+      this.loadPriceLists(),
+    ]);
+    if (results.some((result) => result.status === 'rejected')) {
+      this.toast.error('POS opened, but some product or stock data could not be loaded. Refresh to try again.');
     }
   }
 
   ngOnDestroy(): void {
+    this.fullView.exit();
     this.kbDeregs.forEach((d) => d());
     this.kbDeregs = [];
   }
@@ -163,28 +348,90 @@ export class PosPage implements OnInit {
     const reg = (cfg: Parameters<KeyboardShortcutService['register']>[0]) =>
       this.kbDeregs.push(this.kb.register(cfg));
     const G = 'POS';
-    reg({ combo: 'ctrl+n', global: true, preventDefault: true, group: G, description: 'New sale', handler: () => this.addSaleTab() });
-    reg({ combo: 'ctrl+tab', global: true, preventDefault: true, group: G, description: 'Next sale', handler: () => this.moveSaleTab(1) });
-    reg({ combo: 'ctrl+shift+tab', global: true, preventDefault: true, group: G, description: 'Previous sale', handler: () => this.moveSaleTab(-1) });
-    reg({ combo: 'f2', global: true, group: G, description: 'Customer', handler: () => this.focusField('customer') });
-    reg({ combo: 'f3', global: true, group: G, description: 'Product search', handler: () => this.openSearch() });
-    reg({ combo: 'f4', global: true, group: G, description: 'Hold sale', handler: () => this.holdCurrentSale() });
-    reg({ combo: 'f5', global: true, group: G, description: 'Park sale', handler: () => this.parkCurrentSale() });
-    reg({ combo: 'f6', global: true, group: G, description: 'Recent sales', handler: () => this.openRecent() });
-    reg({ combo: 'f7', global: true, group: G, description: 'Discount', handler: () => this.toast.info('Discount editor is available in the cart.') });
-    reg({ combo: 'f8', global: true, preventDefault: true, group: G, description: 'Clear cart', handler: () => this.clearCart() });
-    reg({ combo: 'f9', global: true, preventDefault: true, group: G, description: 'Checkout', handler: () => void this.checkout() });
-    reg({ combo: 'escape', global: true, group: G, description: 'Close dialogs', handler: () => this.escapeAction() });
+    const outsideDialogs = () => !this.hasOpenDialog();
+    reg({ combo: 'ctrl+n', global: true, preventDefault: true, group: G, description: 'New sale', enabled: outsideDialogs, handler: () => this.addSaleTab() });
+    reg({ combo: 'ctrl+tab', global: true, preventDefault: true, group: G, description: 'Next sale', enabled: outsideDialogs, handler: () => this.moveSaleTab(1) });
+    reg({ combo: 'ctrl+shift+tab', global: true, preventDefault: true, group: G, description: 'Previous sale', enabled: outsideDialogs, handler: () => this.moveSaleTab(-1) });
+    reg({ combo: 'f1', preventDefault: true, group: G, description: 'Focus product search', enabled: outsideDialogs, handler: () => this.focusBarcode() });
+    reg({ combo: 'f2', preventDefault: true, group: G, description: 'New sale', enabled: outsideDialogs, handler: () => this.addSaleTab() });
+    reg({ combo: 'f3', preventDefault: true, group: G, description: 'Hold sale', enabled: outsideDialogs, handler: () => void this.holdCurrentSale() });
+    reg({ combo: 'f4', preventDefault: true, group: G, description: 'Search customer', enabled: outsideDialogs, handler: () => this.customerSearchOpen = true });
+    reg({ combo: 'f5', preventDefault: true, group: G, description: 'Save draft', enabled: outsideDialogs, handler: () => void this.parkCurrentSale() });
+    reg({ combo: 'f6', preventDefault: true, group: G, description: 'Focus cart', enabled: outsideDialogs, handler: () => this.focusCart() });
+    reg({ combo: 'f7', preventDefault: true, group: G, description: 'Focus payment method', enabled: outsideDialogs, handler: () => this.focusPaymentMethod() });
+    reg({ combo: 'f8', preventDefault: true, group: G, description: 'Focus amount received', enabled: outsideDialogs, handler: () => this.focusField('paymentAmount') });
+    reg({ combo: 'f9', preventDefault: true, group: G, description: 'Complete sale', enabled: () => outsideDialogs() && !this.loading(), handler: () => void this.checkout() });
+    reg({ combo: 'shift+?', preventDefault: true, group: G, description: 'Show keyboard shortcuts', enabled: outsideDialogs, handler: () => this.shortcutHelpOpen.set(true) });
+    reg({ combo: 'shift++', preventDefault: true, group: G, description: 'Increase selected cart quantity', enabled: () => outsideDialogs() && this.cartHasFocus(), handler: () => this.adjustSelectedQuantity(1) });
+    reg({ combo: '-', preventDefault: true, group: G, description: 'Decrease selected cart quantity', enabled: () => outsideDialogs() && this.cartHasFocus(), handler: () => this.adjustSelectedQuantity(-1) });
+    reg({ combo: 'delete', preventDefault: true, group: G, description: 'Remove selected cart item', enabled: () => outsideDialogs() && this.cartHasFocus(), handler: () => void this.removeSelectedCartItem() });
+    reg({ combo: 'arrowup', preventDefault: true, group: G, description: 'Select previous cart item', enabled: () => outsideDialogs() && this.cartHasFocus(), handler: () => this.moveCartSelection(-1) });
+    reg({ combo: 'arrowdown', preventDefault: true, group: G, description: 'Select next cart item', enabled: () => outsideDialogs() && this.cartHasFocus(), handler: () => this.moveCartSelection(1) });
+    reg({ combo: 'escape', global: true, preventDefault: true, group: G, description: 'Close dialog or exit full view', handler: () => this.escapeAction() });
+  }
+
+  private hasOpenDialog(): boolean {
+    return this.contextPopupOpen() || this.searchOpen || this.recentOpen() || this.customerSearchOpen || this.addCustomerOpen || this.shortcutHelpOpen();
   }
 
   private escapeAction(): void {
+    if (this.contextPopupOpen()) return;
     if (this.searchOpen) {
       this.searchOpen = false;
       return;
     }
     if (this.recentOpen()) {
       this.recentOpen.set(false);
+      return;
     }
+    if (this.customerSearchOpen) { this.customerSearchOpen = false; return; }
+    if (this.addCustomerOpen) { this.addCustomerOpen = false; return; }
+    if (this.shortcutHelpOpen()) { this.shortcutHelpOpen.set(false); return; }
+    this.fullView.exit();
+  }
+
+  protected posShortcutItems(): { combo: string; description?: string }[] {
+    return this.kb.getHelp().filter((item) => item.group === 'POS');
+  }
+
+  protected focusCart(): void {
+    const root = this.el.nativeElement as HTMLElement;
+    const target = root.querySelector('[data-field="cart"]') as HTMLElement | null;
+    target?.focus();
+    this.selectCartRow(Math.min(this.selectedCartIndex(), Math.max(0, this.cart().length - 1)));
+  }
+
+  protected focusPaymentMethod(): void {
+    const root = this.el.nativeElement as HTMLElement;
+    (root.querySelector('[data-field="paymentMethod"] button') as HTMLElement | null)?.focus();
+  }
+
+  protected selectCartRow(index: number): void {
+    this.selectedCartIndex.set(Math.max(0, Math.min(index, this.cart().length - 1)));
+  }
+
+  private cartHasFocus(): boolean {
+    return !!(this.el.nativeElement as HTMLElement).querySelector('[data-field="cart"]')?.contains(document.activeElement);
+  }
+
+  private moveCartSelection(offset: number): void {
+    const count = this.cart().length;
+    if (!count) return;
+    const index = (this.selectedCartIndex() + offset + count) % count;
+    this.selectCartRow(index);
+    (this.el.nativeElement as HTMLElement).querySelector(`[data-cart-row="${index}"]`)?.scrollIntoView({ block: 'nearest' });
+  }
+
+  private adjustSelectedQuantity(delta: number): void {
+    const index = this.selectedCartIndex();
+    const item = this.cart()[index];
+    if (item) this.setItemQuantity(index, item.quantity + delta);
+  }
+
+  private async removeSelectedCartItem(): Promise<void> {
+    const item = this.cart()[this.selectedCartIndex()];
+    if (!item) return;
+    if (window.confirm(`Remove ${this.itemLabel(item)} from this sale?`)) this.removeItem(this.selectedCartIndex());
   }
 
   private alignDefaultsFromLookups(): void {
@@ -195,13 +442,30 @@ export class PosPage implements OnInit {
     this.invoiceDate = new Date().toISOString().slice(0, 10);
   }
 
-  private async refreshLookups(): Promise<void> {
-    this.lookups.set(await this.svc.getLookups());
+  private async refreshLookups(companyId?: number): Promise<void> {
+    this.lookups.set(await this.svc.getLookups(companyId));
   }
 
   private async loadTouchProducts(): Promise<void> {
-    const list = await firstValueFrom(this.http.get<ProductDto[]>('/api/products'));
-    this.touchProducts.set((list ?? []).filter((p) => p.isSaleable));
+    this.productsLoading.set(true);
+    this.productsLoadError.set(null);
+    try {
+      const result = await this.administration.products.getPaged(1, 500, '', this.companyId);
+      this.touchProducts.set((result.items ?? []).filter((product) => product.isSaleable && product.isActive));
+    } catch (error: any) {
+      this.productsLoadError.set(error?.error?.message ?? error?.message ?? 'Could not load products.');
+      throw error;
+    } finally {
+      this.productsLoading.set(false);
+    }
+  }
+
+  protected async reloadTouchProducts(): Promise<void> {
+    try {
+      await this.loadTouchProducts();
+    } catch {
+      this.toast.error('Products could not be loaded. Check your connection and retry.');
+    }
   }
 
   private async loadStock(): Promise<void> {
@@ -211,6 +475,46 @@ export class PosPage implements OnInit {
       map.set(stock.productId, stock.availableQuantity ?? 0);
     }
     this.stockByProduct.set(map);
+  }
+
+  private async loadPriceLists(): Promise<void> {
+    try {
+      const result = await this.billing.priceLists.getPaged(1, 500, '');
+      const lists = (result.items ?? []).filter((list) => list.isActive);
+      this.priceLists.set(lists);
+      const defaultList = lists.find((list) => list.isDefault) ?? lists[0];
+      if (defaultList) await this.loadPriceListDetails(defaultList.priceListId);
+    } catch {
+      this.priceLists.set([]);
+    }
+  }
+
+  private async loadCurrentSession(): Promise<void> {
+    if (!this.perm.has('pos-sessions.view') && !this.perm.has('sales.pos.view')) {
+      this.posSession.set(null);
+      return;
+    }
+    try {
+      const result = await this.posSvc.posSessions.getPaged({
+        companyId: this.companyId ?? 0,
+        branchId: this.branchId,
+        status: 1,
+        page: 1,
+        size: 50,
+      });
+      this.posSession.set(result.items?.[0] ?? null);
+    } catch {
+      this.posSession.set(null);
+    }
+  }
+
+  private async loadPriceListDetails(priceListId: number | null): Promise<void> {
+    if (!priceListId) { this.priceListDetails.set([]); return; }
+    try {
+      this.priceListDetails.set(await this.billing.priceLists.getDetails(priceListId));
+    } catch {
+      this.priceListDetails.set([]);
+    }
   }
 
   private buildSession(index = 1): SaleSession {
@@ -223,7 +527,7 @@ export class PosPage implements OnInit {
       branchId: this.branchId,
       warehouseId: this.warehouseId,
       salesperson: '',
-      priceList: 'Retail',
+      priceList: this.priceLists().find((list) => list.isDefault)?.priceListId ?? this.priceLists()[0]?.priceListId ?? null,
       date: this.invoiceDate,
       billDiscount: 0,
       paymentMethodID: this.paymentMethodID,
@@ -263,6 +567,10 @@ export class PosPage implements OnInit {
   }
 
   protected addSaleTab(forceFirst = false): void {
+    if (!forceFirst && !this.sessionIsOpen()) {
+      this.toast.error('Open a valid POS session before starting another sale.');
+      return;
+    }
     const sessions = this.saleSessions();
     if (!sessions.length || forceFirst) {
       const newSale = this.buildSession(Math.max(1, sessions.length + 1));
@@ -319,10 +627,28 @@ export class PosPage implements OnInit {
     if (field === 'paymentMethodID') this.paymentMethodID = value as number | null;
   }
 
-  protected setActiveValue<T extends 'customerPhone' | 'salesperson' | 'priceList' | 'billDiscount' | 'paymentTypeID' | 'paymentAmount' | 'paymentReference' | 'notes'>(field: T, value: SaleSession[T]): void {
+  protected setActiveValue<T extends 'customerPhone' | 'salesperson' | 'billDiscount' | 'paymentTypeID' | 'paymentAmount' | 'paymentReference' | 'notes'>(field: T, value: SaleSession[T]): void {
     this.updateActiveSale((sale) => {
       sale[field] = value;
     });
+  }
+
+  protected async setPriceList(value: number | null): Promise<void> {
+    await this.loadPriceListDetails(value);
+    this.updateActiveSale((sale) => { sale.priceList = value; });
+    const list = this.priceLists().find((item) => item.priceListId === value);
+    this.updateActiveSale((sale) => {
+      for (const item of sale.items) {
+        const price = this.priceListDetails().find((detail) => detail.productId === item.productId && detail.priceTypeId === list?.priceTypeId && (!detail.unitId || detail.unitId === item.unitID));
+        item.rate = price?.price ?? this.touchProducts().find((product) => product.id === item.productId)?.salesPrice ?? item.rate;
+      }
+    });
+  }
+
+  protected productPrice(product: ProductDto): number {
+    const list = this.priceLists().find((item) => item.priceListId === this.activeSale()?.priceList);
+    const detail = this.priceListDetails().find((item) => item.productId === product.id && item.priceTypeId === list?.priceTypeId && (!item.unitId || item.unitId === product.uomId));
+    return detail?.price ?? product.salesPrice ?? 0;
   }
 
   protected setItemQuantity(index: number, quantity: number): void {
@@ -354,22 +680,50 @@ export class PosPage implements OnInit {
     this.customerSearchOpen = false;
   }
 
-  protected saveCustomer(): void {
+  protected async saveCustomer(): Promise<void> {
     const name = this.customerDraft.name.trim();
     const phone = this.customerDraft.phone.trim();
     if (!name || !phone) {
       this.toast.error('Customer name and mobile number are required');
       return;
     }
-    const customers = this.lookups()?.customers ?? [];
-    const customer = { id: -Date.now(), name, code: `NEW-${customers.length + 1}` };
-    this.lookups.update((value) => value ? { ...value, customers: [...value.customers, customer] } : value);
-    this.updateActiveSale((sale) => {
-      sale.customerId = customer.id;
-      sale.customerPhone = phone;
-    });
-    this.customerDraft = { name: '', phone: '', email: '', type: 'Retail', gstin: '', address: '', city: '', state: '', pincode: '' };
-    this.addCustomerOpen = false;
+    if (this.customerSaving()) return;
+    this.customerSaving.set(true);
+    try {
+      const roles = await firstValueFrom(this.http.get<Array<{ businessPartnerRoleId: number; code: string; name: string; isActive: boolean }>>('/api/business-partner-roles?includeInactive=false'));
+      const customerRole = roles.find((role) => role.isActive && (/customer/i.test(role.code) || /customer/i.test(role.name)));
+      if (!customerRole) throw new Error('An active Customer business partner role is required.');
+      const partnerCode = await firstValueFrom(this.http.get<string>('/api/business-partners/next-code'));
+      await firstValueFrom(this.http.post('/api/business-partners', {
+        partnerCode,
+        partnerName: name,
+        patnerRoleIds: String(customerRole.businessPartnerRoleId),
+        contactPerson: null,
+        mobileNo: phone,
+        email: this.customerDraft.email.trim() || null,
+        taxRegistrationNo: this.customerDraft.gstin.trim() || null,
+        creditLimit: 0,
+        creditDays: 0,
+        paymentTermId: null,
+        currencyId: null,
+        priceListId: this.activeSale()?.priceList ?? null,
+        notes: [this.customerDraft.address, this.customerDraft.city, this.customerDraft.state, this.customerDraft.pincode].map((value) => value.trim()).filter(Boolean).join(', ') || null,
+        isActive: true,
+      }));
+      await this.refreshLookups();
+      const customer = this.lookups()?.customers.find((item) => item.code === partnerCode || item.name?.toLowerCase() === name.toLowerCase());
+      if (customer) {
+        this.chooseCustomer(customer.id);
+        this.updateActiveSale((sale) => { sale.customerPhone = phone; });
+      }
+      this.customerDraft = { name: '', phone: '', email: '', type: 'Retail', gstin: '', address: '', city: '', state: '', pincode: '' };
+      this.addCustomerOpen = false;
+      this.toast.success('Customer created');
+    } catch (e: any) {
+      this.toast.error('Could not create customer', e?.error?.message ?? e?.message ?? '');
+    } finally {
+      this.customerSaving.set(false);
+    }
   }
 
   protected setActiveInvoiceDate(value: string): void {
@@ -390,29 +744,76 @@ export class PosPage implements OnInit {
     this.focusBarcode();
   }
 
-  protected openRecent(): void {
+  protected async openRecent(): Promise<void> {
+    const branch = this.activeSale()?.branchId ?? this.branchId ?? 0;
+    this.holdLoading.set(true);
+    try {
+      const result = await this.posSvc.heldBills(branch, 1, 100);
+      this.heldBills.set(result.items ?? []);
+    } catch (e: any) {
+      this.toast.error('Could not load held sales', e?.error?.message ?? e?.message ?? '');
+    } finally {
+      this.holdLoading.set(false);
+    }
     this.recentOpen.set(true);
   }
 
-  protected restoreRecentSale(saleId: number): void {
-    this.switchSale(saleId);
-    this.recentOpen.set(false);
+  protected async restoreRecentSale(hold: POSHoldBillDto): Promise<void> {
+    this.holdLoading.set(true);
+    try {
+      const restored = await this.posSvc.recallBill(hold.posHoldBillId);
+      const sale = JSON.parse(restored.cartJson ?? hold.cartJson ?? '') as SaleSession;
+      sale.id = Date.now() + Math.random();
+      sale.saleNumber = restored.holdNumber || hold.holdNumber;
+      sale.status = 'draft';
+      sale.isDirty = false;
+      this.saleSessions.update((list) => [...list, sale]);
+      this.activeSaleId.set(sale.id);
+      this.syncFormFromActiveSale();
+      this.heldBills.update((list) => list.filter((item) => item.posHoldBillId !== hold.posHoldBillId));
+      this.recentOpen.set(false);
+    } catch (e: any) {
+      this.toast.error('Could not recall held sale', e?.error?.message ?? e?.message ?? '');
+    } finally {
+      this.holdLoading.set(false);
+    }
   }
 
-  protected holdCurrentSale(): void {
-    this.updateActiveSale((sale) => {
-      sale.status = 'held';
-      sale.isDirty = false;
-    });
-    this.toast.success('Sale held');
+  protected async holdCurrentSale(): Promise<void> {
+    if (!this.sessionIsOpen()) { this.toast.error('An open POS session is required to hold a sale.'); return; }
+    await this.persistCurrentSale('held');
   }
 
-  protected parkCurrentSale(): void {
-    this.updateActiveSale((sale) => {
-      sale.status = 'parked';
-      sale.isDirty = false;
-    });
-    this.toast.success('Sale parked');
+  protected async parkCurrentSale(): Promise<void> {
+    if (!this.sessionIsOpen()) { this.toast.error('An open POS session is required to save a sale.'); return; }
+    await this.persistCurrentSale('parked');
+  }
+
+  private async persistCurrentSale(status: 'held' | 'parked'): Promise<void> {
+    if (this.holdLoading()) return;
+    const sale = this.activeSale();
+    if (!sale?.branchId) { this.toast.error('Select a branch before holding the sale.'); return; }
+    if (!sale.items.length) { this.toast.error('Add at least one product before saving this sale.'); return; }
+    this.holdLoading.set(true);
+    try {
+      const savedSale = { ...sale, status, isDirty: false };
+      const held = await this.posSvc.holdBill({
+        branchId: sale.branchId,
+        storeId: this.posSession()?.storeId,
+        counterId: this.posSession()?.counterId,
+        customerId: sale.customerId,
+        customerName: this.customerName(),
+        itemCount: sale.items.length,
+        totalAmount: this.saleTotal(sale),
+        cartJson: JSON.stringify(savedSale),
+      });
+      this.saleSessions.update((list) => list.map((item) => item.id === sale.id ? savedSale : item));
+      this.toast.success(status === 'held' ? `Sale held as ${held.holdNumber}` : `Draft saved as ${held.holdNumber}`);
+    } catch (e: any) {
+      this.toast.error('Could not hold sale', e?.error?.message ?? e?.message ?? '');
+    } finally {
+      this.holdLoading.set(false);
+    }
   }
 
   protected saleTabLabel(sale: SaleSession): string {
@@ -552,7 +953,9 @@ export class PosPage implements OnInit {
       // best effort stock lookup
     }
 
-    const productPrice = this.touchProducts().find((product) => product.id === p.id)?.salesPrice ?? 0;
+    const product = this.touchProducts().find((candidate) => candidate.id === p.id);
+    const list = this.priceLists().find((item) => item.priceListId === this.activeSale()?.priceList);
+    const productPrice = this.priceListDetails().find((detail) => detail.productId === p.id && detail.priceTypeId === list?.priceTypeId && (!detail.unitId || detail.unitId === unitId))?.price ?? product?.salesPrice ?? 0;
 
     this.updateActiveSale((sale) => {
       const existing = sale.items.find((item) => item.productId === p.id && item.unitID === unitId);
@@ -654,13 +1057,37 @@ export class PosPage implements OnInit {
     );
   }
 
+  protected get totalCgst(): number { return round2(this.cart().reduce((sum, item) => sum + this.lineCgst(item), 0)); }
+  protected get totalSgst(): number { return round2(this.cart().reduce((sum, item) => sum + this.lineSgst(item), 0)); }
+  protected get totalIgst(): number { return round2(this.cart().reduce((sum, item) => sum + this.lineIgst(item), 0)); }
+  protected get totalCess(): number { return round2(this.cart().reduce((sum, item) => sum + this.lineCess(item), 0)); }
+
   protected get grandTotal(): number {
     return round2(Math.max(0, this.taxable + this.totalTax - (this.activeSale()?.billDiscount ?? 0)));
+  }
+
+  protected get paymentApplied(): number {
+    const entered = this.activeSale()?.paymentAmount ?? 0;
+    return Math.min(Math.max(0, entered), this.grandTotal);
+  }
+
+  protected get balanceOrChange(): number {
+    return round2((this.activeSale()?.paymentAmount ?? this.grandTotal) - this.grandTotal);
   }
 
   protected async checkout(): Promise<void> {
     if (this.loading()) return;
     if (!this.canManage()) return;
+    if (!this.sessionIsOpen()) {
+      this.toast.error('An open POS session is required before checkout.');
+      return;
+    }
+    if (!this.contextValidated() || !this.activeContext() || !this.saleContext.getValidatedSnapshot()) {
+      this.contextValidated.set(false);
+      this.contextPopupOpen.set(true);
+      this.toast.error('Validate the POS counter context before checkout');
+      return;
+    }
     if (!this.cart().length) {
       this.toast.error('Cart is empty');
       this.focusBarcode();
@@ -675,6 +1102,16 @@ export class PosPage implements OnInit {
     if (!active) return;
     this.loading.set(true);
     try {
+      const contextSnapshot = this.saleContext.getValidatedSnapshot();
+      if (!contextSnapshot) throw new Error('POS context is missing. Reopen the counter context and retry.');
+      const contextValidation = await this.saleContext.validateContext(contextSnapshot.request);
+      if (!contextValidation.isValid || !contextValidation.contextToken?.trim()) {
+        this.saleContext.clearValidatedContext();
+        this.contextValidated.set(false);
+        this.contextPopupOpen.set(true);
+        throw new Error(contextValidation.message || 'POS context validation failed.');
+      }
+      this.saleContext.cacheValidatedContext(contextSnapshot.request, contextSnapshot.context, contextValidation.contextToken);
       const invoiceNumber = this.saleNo || (await this.svc.getNextNumber()) || 'AUTO';
       const items: CreateSalesItemInput[] = active.items.map((it) => ({
         productId: it.productId!,
@@ -691,10 +1128,10 @@ export class PosPage implements OnInit {
       }));
 
       const payment: CreateSalesPaymentInput = {
-        amount: this.grandTotal,
+        amount: this.paymentApplied,
         paymentTypeID: active.paymentTypeID ?? null,
         paymentMethodID: active.paymentMethodID ?? null,
-        referenceNo: null,
+        referenceNo: active.paymentReference || null,
         remarks: 'POS sale',
       };
 
@@ -702,10 +1139,19 @@ export class PosPage implements OnInit {
         branchId: active.branchId ?? this.branchId,
         warehouseId: active.warehouseId ?? this.warehouseId,
         customerId: active.customerId ?? this.customerId ?? 0,
-        companyId: this.companyId ?? 0,
+        companyId: this.activeContext()!.company!.id,
         invoiceNumber,
         invoiceDate: active.date || this.invoiceDate,
         sourceType: 'POS',
+        posSessionId: this.posSession()?.posSessionId ?? null,
+        counterId: this.activeContext()!.counter!.id,
+        operatorId: this.activeContext()!.operator!.id,
+        counterAssignmentId: this.activeContext()!.counter!.assignmentId,
+        contextToken: contextValidation.contextToken,
+        contextWarehouseId: active.warehouseId,
+        storeId: this.activeContext()!.store!.id,
+        priceListId: active.priceList,
+        referenceNo: active.paymentReference || null,
         paymentTypeID: active.paymentTypeID ?? null,
         paymentMethodID: active.paymentMethodID ?? this.paymentMethodID ?? null,
         remarks: active.notes || 'POS sale',

@@ -131,6 +131,12 @@ export interface CreateSalesRequest {
   financialYearId?: number | null;
   /** Set when raised inside a POS drawer session; drives cash reconciliation. */
   posSessionId?: number | null;
+  counterId?: number | null;
+  operatorId?: number | null;
+  counterAssignmentId?: number | null;
+  contextToken?: string | null;
+  contextWarehouseId?: number | null;
+  storeId?: number | null;
   referenceNo?: string | null;
   referenceDate?: string | null;
   paymentTypeID?: number | null;
@@ -201,6 +207,12 @@ export interface ProductStockDto {
 export class SalesService {
   constructor(private readonly http: HttpClient) {}
 
+  private assertInvoiceId(id: number): void {
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error(`A valid sales invoice ID is required; received '${id}'.`);
+    }
+  }
+
   getPaged(page: number = 1, size: number = 10, search: string = ''): Promise<PaginatedResult<SalesInvoiceDto>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (search) params = params.set('search', search);
@@ -218,7 +230,15 @@ export class SalesService {
   }
 
   getById(id: number): Promise<SalesInvoiceDto> {
+    this.assertInvoiceId(id);
     return firstValueFrom(this.http.get<SalesInvoiceDto>(`/api/sales/${id}`));
+  }
+
+  /** Register cancel flow — POST /api/sales/{id}/cancel { reason }. ApiResponse unwrapped by the interceptor. */
+  cancel(id: number, reason: string): Promise<boolean> {
+    return firstValueFrom(
+      this.http.post<boolean>(`/api/sales/${id}/cancel`, { reason }),
+    ).then((r) => r ?? true);
   }
 
   getItems(id: number): Promise<SalesItemDto[]> {
@@ -226,10 +246,12 @@ export class SalesService {
   }
 
   getPayments(id: number): Promise<PaymentAllocationDto[]> {
+    this.assertInvoiceId(id);
     return firstValueFrom(this.http.get<PaymentAllocationDto[]>(`/api/sales/${id}/payments`));
   }
 
   getStock(id: number): Promise<StockTransactionDto[]> {
+    this.assertInvoiceId(id);
     return firstValueFrom(this.http.get<StockTransactionDto[]>(`/api/sales/${id}/stock`));
   }
 
@@ -249,5 +271,18 @@ export class SalesService {
 
   delete(id: number): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`/api/sales/${id}`)).then(() => undefined);
+  }
+
+  /**
+   * Sales Register list call with the register's filter surface. The current
+   * server endpoint (GET /api/sales) supports page/size/search; date and
+   * status filters are applied client-side until the backend exposes them.
+   */
+  getRegisterPage(filters: {
+    page: number;
+    size: number;
+    search?: string;
+  }): Promise<PaginatedResult<SalesInvoiceDto>> {
+    return this.getPaged(filters.page, filters.size, filters.search ?? '');
   }
 }

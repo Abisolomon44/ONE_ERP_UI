@@ -1,0 +1,229 @@
+<div class="page sv-page" [class.dark-theme]="theme.mode() === 'dark'" aria-labelledby="sv-title">
+  <header class="sv-header">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a [routerLink]="['/sales']" [queryParams]="{ tab: 'list' }">Sales</a>
+      <lucide-icon name="chevron-right" [size]="14"></lucide-icon>
+      <a [routerLink]="['/sales']" [queryParams]="{ tab: 'list' }">Sales Register</a>
+      <lucide-icon name="chevron-right" [size]="14"></lucide-icon>
+      <span aria-current="page">Invoice Details</span>
+    </nav>
+
+    <div class="sv-head-row">
+      <div class="sv-title-block">
+        <button class="icon-link" type="button" (click)="backToSalesWorkspace()" aria-label="Back to Sales Register">
+          <lucide-icon name="arrow-left" [size]="16"></lucide-icon>
+        </button>
+        <div class="sv-title-copy">
+          <h1 id="sv-title">{{ invoice()?.salesInvoiceNo || 'Invoice ' + invoiceId }}</h1>
+          @if (invoice(); as inv) {
+            <div class="title-badges">
+              <span class="pill" [class.posted]="invoiceStatus() === 'POSTED'"
+                    [class.cancelled]="isCancelled()" [class.draft]="invoiceStatus() !== 'POSTED' && !isCancelled()">
+                {{ inv.invoiceStatus || 'Unknown' }}
+              </span>
+              <span class="pill" [class.paid]="paymentState() === 'PAID'"
+                    [class.partial]="paymentState() === 'PARTIAL'" [class.unpaid]="paymentState() === 'UNPAID'">
+                {{ paymentState() }}
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="sv-header-right">
+        @if (invoice(); as inv) {
+          <div class="created-meta">
+            <span>Created {{ inv.createdAt ? (inv.createdAt | date: 'dd MMM yyyy, h:mm a') : '—' }}</span>
+            <span>By user #{{ inv.createdByUserID || '—' }}</span>
+          </div>
+        }
+        <div class="sv-actions">
+          <button class="btn" type="button" (click)="print()" [disabled]="!invoice()">
+            <lucide-icon name="printer" [size]="15"></lucide-icon><span>Print</span>
+          </button>
+          <button class="btn" type="button" (click)="edit()" [disabled]="!canManage() || !invoice() || isCancelled()">
+            <lucide-icon name="pencil" [size]="15"></lucide-icon><span>Edit</span>
+          </button>
+          <button class="btn btn-cancel" type="button" (click)="openCancel()"
+                  [disabled]="!canManage() || !invoice() || !isPosted()">
+            <lucide-icon name="ban" [size]="15"></lucide-icon><span>Cancel</span>
+          </button>
+          <button class="btn btn-delete" type="button" (click)="remove()"
+                  [disabled]="!canManage() || !invoice() || isPosted() || isCancelled() || deleting">
+            <lucide-icon name="trash-2" [size]="15"></lucide-icon><span>Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  @if (loadError()) {
+    <section class="card sv-state error">
+      <lucide-icon name="circle-alert" [size]="22"></lucide-icon>
+      <strong>{{ loadError() }}</strong>
+      <button class="btn" type="button" (click)="load()">Try again</button>
+    </section>
+  } @else if (loading()) {
+    <section class="card sv-state">
+      <span class="spinner"></span><strong>Loading invoice details…</strong>
+    </section>
+  } @else if (invoice(); as inv) {
+    <main class="sv-content">
+      <section class="card info-card" aria-labelledby="invoice-info-heading">
+        <div class="section-heading">
+          <div><span class="section-kicker">OVERVIEW</span><h2 id="invoice-info-heading">Invoice Information</h2></div>
+          <span class="invoice-source">{{ inv.sourceType || '—' }}</span>
+        </div>
+        <div class="info-grid">
+          <div class="info-field"><span>Invoice Date</span><strong>{{ inv.invoiceDate ? (inv.invoiceDate | date: 'dd MMM yyyy') : '—' }}</strong></div>
+          <div class="info-field customer-field"><span>Customer</span><strong>{{ inv.customerNameSnapshot || '—' }}</strong><small>Customer ID: {{ inv.customerId || '—' }}</small></div>
+          <div class="info-field"><span>Branch</span><strong>{{ inv.branchId || '—' }}</strong></div>
+          <div class="info-field"><span>Warehouse</span><strong>{{ inv.warehouseId || '—' }}</strong></div>
+          <div class="info-field"><span>Source</span><strong>{{ inv.sourceType || '—' }}</strong></div>
+          <div class="info-field"><span>Invoice Status</span><strong>{{ inv.invoiceStatus || '—' }}</strong></div>
+          <div class="info-field"><span>Payment Status</span><strong>{{ paymentState() }}</strong></div>
+          <div class="info-field"><span>Reference Number</span><strong>{{ inv.referenceNo || '—' }}</strong></div>
+        </div>
+      </section>
+
+      <section class="card sv-section items-card" aria-labelledby="items-heading">
+        <div class="section-heading compact-heading">
+          <div><span class="section-kicker">INVOICE LINES</span><h2 id="items-heading">Items <span class="count">{{ inv.items.length }}</span></h2></div>
+        </div>
+        @if (!inv.items.length) {
+          <div class="empty-state"><lucide-icon name="package-open" [size]="20"></lucide-icon><span>No items recorded for this invoice.</span></div>
+        } @else {
+          <div class="table-scroll">
+            <table class="tbl">
+              <thead><tr>
+                <th>#</th><th>Product</th><th>Unit</th><th class="num">Quantity</th><th class="num">Free Qty</th>
+                <th class="num">Rate</th><th class="num">Discount</th><th class="num">Taxable Amount</th>
+                <th class="num">GST %</th><th class="num">Tax Amount</th><th class="num">Line Total</th>
+              </tr></thead>
+              <tbody>
+                @for (it of inv.items; track it.salesInvoiceItemId; let i = $index) {
+                  <tr>
+                    <td class="row-index">{{ i + 1 }}</td>
+                    <td><strong class="product-name">{{ it.productNameSnapshot || 'Product ' + it.productId }}</strong>
+                      @if (it.productCodeSnapshot) { <small class="sub-cell">{{ it.productCodeSnapshot }}</small> }
+                    </td>
+                    <td>{{ it.unitNameSnapshot || it.unitID }}</td>
+                    <td class="num">{{ it.quantity | number: '1.2-2' }}</td>
+                    <td class="num">{{ it.freeQuantity | number: '1.2-2' }}</td>
+                    <td class="num">{{ it.rate | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+                    <td class="num">{{ it.discountAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+                    <td class="num">{{ it.taxableAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+                    <td class="num">{{ it.gstPercent | number: '1.0-2' }}%</td>
+                    <td class="num">{{ it.cgstAmount + it.sgstAmount + it.igstAmount + it.cessAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+                    <td class="num money">{{ it.lineTotal | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="sv-split" aria-label="Invoice totals and payments">
+        <article class="card sv-section totals-card">
+          <div class="section-heading compact-heading"><div><span class="section-kicker">SUMMARY</span><h2>Invoice Totals</h2></div></div>
+          <div class="totals-grid">
+            <div class="total-row"><span>Gross Amount</span><strong>{{ inv.totalGrossAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</strong></div>
+            <div class="total-row"><span>Discount Total</span><strong>{{ inv.totalDiscountAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</strong></div>
+            <div class="total-row"><span>Taxable Amount</span><strong>{{ inv.totalTaxableAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</strong></div>
+            <div class="total-row"><span>CGST</span><strong>{{ inv.totalCGSTAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</strong></div>
+            <div class="total-row"><span>SGST</span><strong>{{ inv.totalSGSTAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</strong></div>
+            <div class="total-row"><span>IGST</span><strong>{{ inv.totalIGSTAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</strong></div>
+            <div class="total-row"><span>CESS</span><strong>{{ inv.totalCESSAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</strong></div>
+            <div class="total-row"><span>Round Off</span><strong>{{ inv.totalRoundOff | currency: 'INR' : 'symbol' : '1.2-2' }}</strong></div>
+            <div class="grand-total"><span>Grand Total</span><strong>{{ inv.grandTotal | currency: 'INR' : 'symbol' : '1.2-2' }}</strong></div>
+          </div>
+        </article>
+
+        <article class="card sv-section payments-card">
+          <div class="section-heading compact-heading">
+            <div><span class="section-kicker">SETTLEMENT</span><h2>Payment Allocations <span class="count">{{ payments().length }}</span></h2></div>
+            <span class="pill" [class.paid]="paymentState() === 'PAID'" [class.partial]="paymentState() === 'PARTIAL'" [class.unpaid]="paymentState() === 'UNPAID'">{{ paymentState() }}</span>
+          </div>
+          @if (!payments().length) {
+            <div class="empty-state small-empty"><lucide-icon name="wallet" [size]="18"></lucide-icon><span>No payment allocations recorded.</span></div>
+          } @else {
+            <div class="table-scroll payment-scroll">
+              <table class="tbl small">
+                <thead><tr><th>Payment</th><th>Date</th><th>Mode</th><th>Reference</th><th class="num">Allocated Amount</th></tr></thead>
+                <tbody>
+                  @for (p of payments(); track p.paymentAllocationId) {
+                    <tr>
+                      <td>#{{ p.paymentId }}</td><td>—</td><td>—</td>
+                      <td>{{ p.referenceType || '—' }}{{ p.referenceId ? ' #' + p.referenceId : '' }}</td>
+                      <td class="num">{{ p.allocatedAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          <div class="payment-summary">
+            <div><span>Total Paid</span><strong>{{ inv.paidAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</strong></div>
+            <div><span>Balance Due</span><strong [class.balance-due]="inv.balanceAmount > 0">{{ inv.balanceAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</strong></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="card sv-section stock-card" aria-labelledby="stock-heading">
+        <div class="section-heading compact-heading">
+          <div><span class="section-kicker">INVENTORY</span><h2 id="stock-heading">Stock Movements <span class="count">{{ stock().length }}</span></h2></div>
+        </div>
+        @if (!stock().length) {
+          <div class="empty-state small-empty"><lucide-icon name="boxes" [size]="18"></lucide-icon><span>No stock movements recorded for this invoice.</span></div>
+        } @else {
+          <div class="table-scroll stock-scroll">
+            <table class="tbl small">
+              <thead><tr><th>Date</th><th>Movement</th><th>Product</th><th class="num">Quantity In</th><th class="num">Quantity Out</th><th class="num">Balance</th><th>Reference</th></tr></thead>
+              <tbody>
+                @for (s of stock(); track s.stockTransactionId) {
+                  <tr>
+                    <td>{{ s.transactionDate ? (s.transactionDate | date: 'dd MMM yyyy') : '—' }}</td>
+                    <td><span class="movement" [class.in]="s.quantityIn > 0" [class.out]="s.quantityOut > 0">{{ s.quantityOut > 0 ? 'OUT' : 'IN' }}</span></td>
+                    <td>{{ stockProductLabel(s.productId) }}</td>
+                    <td class="num">{{ s.quantityIn | number: '1.2-2' }}</td>
+                    <td class="num">{{ s.quantityOut | number: '1.2-2' }}</td>
+                    <td class="num">{{ s.balanceQuantity | number: '1.2-2' }}</td>
+                    <td>{{ s.referenceType || '—' }}{{ s.referenceId ? ' #' + s.referenceId : '' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </main>
+  } @else {
+    <section class="card sv-state">
+      <lucide-icon name="file-question" [size]="22"></lucide-icon>
+      <strong>Invoice not found</strong>
+      <button class="btn" type="button" (click)="backToSalesWorkspace()">Back to Sales Register</button>
+    </section>
+  }
+
+  @if (showCancelDialog) {
+    <div class="overlay" (click)="closeCancel()">
+      <div class="dialog" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Cancel invoice">
+        <header><div><span class="section-kicker">CONFIRM ACTION</span><h3>Cancel invoice</h3></div>
+          <button class="icon-link" type="button" (click)="closeCancel()" aria-label="Close"><lucide-icon name="x" [size]="15"></lucide-icon></button>
+        </header>
+        <p>Cancel <strong>{{ invoice()?.salesInvoiceNo }}</strong> for <strong>{{ invoice()?.customerNameSnapshot }}</strong>?
+          Stock will be reversed and the invoice will remain in history.</p>
+        <label class="reason"><span>Cancellation reason <b>Required</b></span>
+          <textarea rows="3" [(ngModel)]="cancelReason" autofocus placeholder="Enter the reason for cancellation"></textarea>
+        </label>
+        <footer>
+          <button class="btn" type="button" (click)="closeCancel()" [disabled]="cancelling">Keep invoice</button>
+          <button class="btn btn-delete" type="button" (click)="confirmCancel()" [disabled]="cancelling || !cancelReason.trim()">
+            {{ cancelling ? 'Cancelling…' : 'Confirm Cancel' }}
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+</div>

@@ -1,151 +1,351 @@
-/* ============================================================
-   Reports page (Purchase) — premium enterprise shell
-   Scope: reports-workspace only. Local tokens prefixed --rp-*
-   (component view encapsulation; :root is not available here).
-   Theme-aware via global --surface/--text/--accent tokens.
-   ============================================================ */
-
+/* Reports workspace shell. Scoped to the Reports route and its workspaces. */
 :host {
-  --rp-rail-w: 224px;
+  --rp-rail-w: 232px;
+  display: block;
+  min-width: 0;
+  color: var(--text, #1f2937);
 }
 
 .rp {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px 22px 24px;
+  gap: 18px;
+  width: 100%;
   min-height: 100%;
+  min-width: 0;
+  padding: 4px 2px 18px;
 }
 
-/* ---------- Page header ---------- */
 .rp-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
+  min-width: 0;
+  padding: 2px 0 15px;
+  border-bottom: 1px solid var(--border, #e2e8f0);
 }
+
+.rp-head-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+/* The shared full-view control expands Reports over the app shell so the
+   global sidebar and top bar are out of the report workspace. */
+.rp.rp-full-view {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+  background: var(--bg, #f5f7fa);
+}
+
+.rp-full-view .rp-head {
+  box-sizing: border-box;
+  flex: 0 0 64px;
+  min-height: 64px;
+  padding: 8px 16px;
+  border-bottom-color: var(--border, #e2e8f0);
+  background: var(--bg, #f5f7fa);
+}
+
+.rp-full-view .rp-head-icon { width: 36px; height: 36px; flex-basis: 36px; }
+.rp-full-view .rp-head h1 { font-size: 21px; }
+
+.rp-full-view .rp-content.rp-full-layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.rp-group-sidebar {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 12px 10px;
+  overflow-y: auto;
+  border-right: 1px solid rgba(255, 255, 255, .15);
+  background: #17365d;
+}
+
+.rp-sidebar-caption {
+  padding: 4px 8px 8px;
+  color: #94a3b8;
+  font: 600 10px/1.3 var(--font-family, Inter, sans-serif);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.rp-group-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #cbd5e1;
+  font: 500 13px/1.25 var(--font-family, Inter, sans-serif);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rp-group-item lucide-icon { flex: 0 0 18px; }
+.rp-group-item:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.rp-group-item.active,
+.rp-group-item.active:hover { background: #2563eb; color: #fff; }
+.rp-group-item:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+
+.rp-full-report { display: block; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
+
+.rp-full-report > app-sales-reports-workspace,
+.rp-full-report > app-purchase-reports-workspace {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.rp-catalog-layout {
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg, #f5f7fa);
+}
+
+.rp-catalog-layout-normal {
+  min-height: 420px;
+  height: min(72vh, 820px);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+}
+
+.rp-subgroup-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 9px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border, #e2e8f0);
+  background: var(--surface, #fff);
+}
+
+.rp-subgroup-item {
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2, #64748b);
+  font: 500 12px/1.35 var(--font-family, Inter, sans-serif);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rp-subgroup-item:hover { background: var(--surface-hover, #eef2f9); color: var(--text, #1f2937); }
+.rp-subgroup-item.active { border-color: var(--accent-soft-2, rgba(37, 99, 235, .18)); background: var(--accent-soft, rgba(37, 99, 235, .1)); color: var(--accent, #2563eb); font-weight: 650; }
+.rp-subgroup-item:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 1px; }
+
+.rp-catalog-page { min-width: 0; min-height: 0; padding: 20px; overflow: auto; }
+.rp-catalog-card { max-width: 900px; padding: 22px; border: 1px solid var(--border, #e2e8f0); border-radius: 12px; background: var(--surface, #fff); }
+.rp-catalog-kicker { color: var(--accent, #2563eb); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.rp-catalog-card h2 { margin: 8px 0; color: var(--text, #1f2937); font-size: 20px; }
+.rp-catalog-card p { margin: 0; color: var(--text-2, #64748b); font-size: 13px; line-height: 1.5; }
+.rp-catalog-status { display: inline-flex; align-items: center; gap: 7px; margin-top: 18px; color: var(--text-2, #64748b); font-size: 12px; }
+.rp-catalog-status > span { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
 
 .rp-head-main {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   min-width: 0;
 }
 
 .rp-head-icon {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius, 10px);
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid var(--accent-soft-2);
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border: 1px solid var(--accent-soft-2, rgba(37, 99, 235, .18));
+  border-radius: 11px;
+  background: var(--accent-soft, rgba(37, 99, 235, .1));
+  color: var(--accent, #2563eb);
 }
+
+.rp-head-text { min-width: 0; }
 
 .rp-head h1 {
   margin: 0;
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-  color: var(--text);
+  color: var(--text, #1f2937);
+  font-size: 23px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -.35px;
 }
 
 .rp-head .muted {
-  margin: 1px 0 0;
-  font-size: 12.5px;
-  color: var(--text-3);
+  margin: 3px 0 0;
+  color: var(--text-2, #64748b);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
-/* ---------- Content region ---------- */
+.rp-module-tabs {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(16, 24, 40, .06));
+}
+
+.rp-module-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2, #64748b);
+  font: 600 13px/1.2 var(--font-family, Inter, sans-serif);
+  cursor: pointer;
+  transition: background var(--transition, 160ms ease), color var(--transition, 160ms ease), border-color var(--transition, 160ms ease);
+}
+
+.rp-module-tab:hover {
+  background: var(--surface-hover, #eef2f9);
+  color: var(--text, #1f2937);
+}
+
+.rp-module-tab.active {
+  border-color: var(--accent, #2563eb);
+  background: var(--accent, #2563eb);
+  color: var(--accent-contrast, #fff);
+}
+
+.rp-module-tab:focus-visible,
+.rp-tab:focus-visible,
+.rp-theme-toggle:focus-visible {
+  outline: 3px solid var(--accent-soft-2, rgba(37, 99, 235, .2));
+  outline-offset: 2px;
+}
+
+.rp-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong, #cbd5e1);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--text, #1f2937);
+  font: 600 12.5px/1.2 var(--font-family, Inter, sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition, 160ms ease), border-color var(--transition, 160ms ease);
+}
+
+.rp-theme-toggle:hover {
+  border-color: var(--accent, #2563eb);
+  background: var(--surface-hover, #eef2f9);
+}
+
 .rp-content {
+  min-width: 0;
   min-height: 320px;
 }
 
-/* ---------- Horizontal chip tabs (compact / fallback layout) ---------- */
+/* Horizontal chip variant remains available for compact/narrow layouts. */
 .rp-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: var(--radius, 10px);
+  min-width: 0;
   padding: 8px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 11px;
+  background: var(--surface, #fff);
 }
 
 .rp-tab {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  border: 1px solid transparent;
-  background: transparent;
-  border-radius: var(--radius-sm, 6px);
+  gap: 8px;
+  min-height: 36px;
   padding: 7px 12px;
-  font-family: var(--font-family);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  color: var(--text-2);
-  transition: background var(--transition), color var(--transition), border-color var(--transition);
-}
-
-.rp-tab:hover {
-  background: var(--surface-hover);
-  color: var(--text);
-}
-
-.rp-tab.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
-  box-shadow: var(--shadow-sm);
-}
-
-.rp-tab:focus-visible {
-  outline: 2px solid var(--accent-soft-2);
-  outline-offset: 1px;
-}
-
-/* ---------- Small screens ---------- */
-@media (max-width: 720px) {
-  .rp {
-    padding: 14px 12px 18px;
-  }
-}
-
-/* ---------- Sales / Purchase module switcher ---------- */
-.rp-module-tabs {
-  display: inline-flex;
-  gap: 4px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: var(--radius-sm, 8px);
-  padding: 3px;
-  box-shadow: var(--shadow-sm);
-}
-
-.rp-module-tab {
-  border: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
   background: transparent;
-  border-radius: var(--radius-sm, 6px);
-  padding: 7px 16px;
-  font-family: var(--font-family);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-2);
+  color: var(--text-2, #64748b);
+  font: 550 12.5px/1.25 var(--font-family, Inter, sans-serif);
+  text-align: left;
   cursor: pointer;
-  transition: background var(--transition), color var(--transition);
+  transition: background var(--transition, 160ms ease), color var(--transition, 160ms ease), border-color var(--transition, 160ms ease);
 }
 
-.rp-module-tab:hover {
-  background: var(--surface-hover);
-  color: var(--text);
+.rp-tab:hover { background: var(--surface-hover, #eef2f9); color: var(--text, #1f2937); }
+.rp-tab.active { background: var(--accent-soft, rgba(37, 99, 235, .1)); color: var(--accent, #2563eb); font-weight: 650; }
+
+@media (max-width: 1120px) {
+  .rp { gap: 14px; }
 }
 
-.rp-module-tab.active {
-  background: var(--accent);
-  color: #fff;
-  font-weight: 700;
+@media (max-width: 720px) {
+  .rp { padding: 0 0 14px; gap: 12px; }
+  .rp-head { align-items: flex-start; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+  .rp-head h1 { font-size: 21px; }
+  .rp-head-actions { width: 100%; justify-content: space-between; }
+  .rp-module-tabs { flex: 1 1 auto; }
+  .rp-module-tab { flex: 1 1 0; }
+  .rp.rp-full-view { padding: 0; }
+  .rp-full-view .rp-head { flex-direction: row; align-items: center; gap: 8px; padding: 8px 10px; }
+  .rp-full-view .rp-head-actions { width: auto; }
+  .rp-full-view .rp-head-main { gap: 8px; }
+  .rp-full-view .rp-head-icon { display: none; }
+  .rp-full-view .rp-head h1 { font-size: 18px; }
+  .rp-full-view .rp-content.rp-full-layout { grid-template-columns: 104px minmax(0, 1fr); }
+  .rp-full-view .rp-group-sidebar { padding: 8px 6px; }
+  .rp-full-view .rp-group-item { flex-direction: column; align-items: flex-start; gap: 5px; padding: 8px 7px; font-size: 11px; }
+  .rp-catalog-layout { grid-template-columns: minmax(132px, 38%) minmax(0, 1fr); }
+  .rp-catalog-layout-normal { height: 70vh; }
+  .rp-catalog-page { padding: 10px; }
+  .rp-catalog-card { padding: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-module-tab, .rp-tab { transition: none; }
 }

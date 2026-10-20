@@ -1,4 +1,4 @@
-<div class="multi-select" [class.open]="isOpen()" [class.disabled]="disabled" [class.required]="required">
+<div class="multi-select" [class.open]="isOpen()" [class.card-mode]="cardMode" [class.disabled]="disabled" [class.required]="required">
   <label *ngIf="label" class="ms-label">{{ label }}<span *ngIf="required" class="req">*</span></label>
 
   <div class="ms-trigger" (click)="toggleOpen()" [attr.aria-expanded]="isOpen()" [attr.aria-haspopup]="true" tabindex="0" (keydown.enter)="toggleOpen()" (keydown.space)="$event.preventDefault(); toggleOpen()">
@@ -7,13 +7,16 @@
     <i-lucide *ngIf="selectedValues.length > 0 && !disabled" name="X" [size]="14" class="ms-clear" (click)="selectedValuesChange.emit([]); $event.stopPropagation()" title="Clear all"></i-lucide>
   </div>
 
-  <div class="ms-dropdown" *ngIf="isOpen()">
+  <div class="ms-dropdown" *ngIf="isOpen() || cardMode">
     <div class="ms-search" *ngIf="searchable">
       <i-lucide name="Search" [size]="14"></i-lucide>
       <input type="text" class="ms-search-input" placeholder="Search..." (input)="onSearchChange($event)" (click)="$event.stopPropagation()" autofocus />
     </div>
 
-    <div class="ms-options">
+    <div class="ms-options" [class.ms-card-options]="cardMode">
+      @if (!cardMode && !searchText() && options.length > 3) {
+        <div class="ms-hint">Showing 3 items. Search to find more.</div>
+      }
       @if (filteredOptions().length === 0) {
         <div class="ms-empty">No options found</div>
       } @else {
@@ -26,12 +29,11 @@
       }
     </div>
 
-    @if (selectedValues.length > 0) {
-      <div class="ms-footer">
-        <button type="button" class="ms-btn ms-btn-secondary" (click)="selectedValuesChange.emit([]); $event.stopPropagation()">Clear all</button>
-        <button type="button" class="ms-btn ms-btn-primary" (click)="isOpen.set(false)">Done ({{ selectedValues.length }})</button>
-      </div>
-    }
+    <div class="ms-footer">
+      <button type="button" class="ms-btn ms-btn-secondary" (click)="clearDraft(); $event.stopPropagation()">Clear</button>
+      <button type="button" class="ms-btn ms-btn-secondary" (click)="cancelDraft(); $event.stopPropagation()">Cancel</button>
+      <button type="button" class="ms-btn ms-btn-primary" (click)="applyDraft(); $event.stopPropagation()">OK</button>
+    </div>
   </div>
 
   <input type="hidden" [name]="label" [value]="selectedValues.join(',')" />

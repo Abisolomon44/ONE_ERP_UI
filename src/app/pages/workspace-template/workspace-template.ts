@@ -1,6 +1,6 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule, UrlTree } from '@angular/router';
 
 import {
   WorkspaceModel,
@@ -20,9 +20,17 @@ import {
   styleUrls: ['./workspace-template.css']
 })
 export class WorkspaceTemplate {
+  private readonly router = inject(Router);
 
   @Input({ required: true })
   workspace!: WorkspaceModel;
+
+  protected screenUrl(route: string): UrlTree {
+    // Screen routes are stored as URL strings (often with query params).
+    // Parse them as URLs so `/sales?tab=list` becomes path `/sales` + query,
+    // instead of treating the query string as part of a RouterLink segment.
+    return this.router.parseUrl(route);
+  }
 
   protected onScreenClick(screen: WorkspaceScreenLink): void {
     console.log('[workspace] screen link clicked:', { title: screen.title, route: screen.route });

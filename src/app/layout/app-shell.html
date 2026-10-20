@@ -56,6 +56,7 @@
       </button>
       <div class="topbar-title">{{ pageTitle() }}</div>
       <div class="topbar-spacer"></div>
+      <app-notification-bell></app-notification-bell>
       <button class="icon-btn" aria-label="Toggle theme" (click)="theme.toggleMode()">
         <i-lucide [name]="theme.mode() === 'light' ? 'moon' : 'sun'" [size]="18"></i-lucide>
       </button>

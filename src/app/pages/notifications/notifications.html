@@ -1,0 +1,205 @@
+<div class="page-header">
+  <div>
+    <h1>Notifications</h1>
+    <div class="page-sub">
+      Your own inbox. Notifications are produced by completed business transactions.
+    </div>
+  </div>
+  <div class="page-actions">
+    @if (canManage() && summary().unreadCount > 0) {
+      <base-button variant="secondary" icon="check-check" [loading]="busy()" (click)="markAllRead()">
+        Mark all read
+      </base-button>
+    }
+    <base-button variant="secondary" icon="refresh-cw" [loading]="loading()" (click)="load()">
+      Refresh
+    </base-button>
+    <base-button variant="secondary" icon="settings" (click)="goToPreferences()">
+      Preferences
+    </base-button>
+  </div>
+</div>
+
+<div class="nt-summary">
+  <div class="nt-stat">
+    <span class="nt-stat-label">Inbox</span>
+    <span class="nt-stat-value">{{ summary().totalCount }}</span>
+  </div>
+  <div class="nt-stat">
+    <span class="nt-stat-label">Unread</span>
+    <span class="nt-stat-value tone-accent">{{ summary().unreadCount }}</span>
+  </div>
+  <div class="nt-tabs">
+    <button class="nt-tab" type="button" [class.active]="!unreadOnly()" (click)="showUnread(false)">
+      All
+    </button>
+    <button class="nt-tab" type="button" [class.active]="unreadOnly()" (click)="showUnread(true)">
+      Unread
+    </button>
+  </div>
+</div>
+
+<div class="card nt-filters">
+  <div class="nt-filter-grid">
+    <base-search
+      placeholder="Search title, message or record…"
+      [value]="filters.search()"
+      (valueChange)="filters.search.set($event)"
+    ></base-search>
+
+    <base-dropdown
+      label="Type"
+      placeholder="All types"
+      [options]="typeOptions()"
+      [value]="filters.notificationType()"
+      (valueChange)="filters.notificationType.set($event)"
+    ></base-dropdown>
+
+    <base-dropdown
+      label="Severity"
+      placeholder="All severities"
+      [options]="severityOptions"
+      [value]="filters.severity()"
+      (valueChange)="filters.severity.set($event)"
+    ></base-dropdown>
+
+    <base-dropdown
+      label="Module"
+      placeholder="All modules"
+      [options]="moduleOptions"
+      [value]="filters.sourceModule()"
+      (valueChange)="filters.sourceModule.set($event)"
+    ></base-dropdown>
+
+    <div class="field">
+      <label class="field-label" for="nt-from">From (UTC)</label>
+      <input
+        id="nt-from"
+        class="input"
+        type="datetime-local"
+        [ngModel]="filters.fromUtc()"
+        (ngModelChange)="filters.fromUtc.set($event || null)"
+      />
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="nt-to">To (UTC)</label>
+      <input
+        id="nt-to"
+        class="input"
+        type="datetime-local"
+        [ngModel]="filters.toUtc()"
+        (ngModelChange)="filters.toUtc.set($event || null)"
+      />
+    </div>
+
+    <label class="nt-check">
+      <input
+        type="checkbox"
+        [ngModel]="filters.includeArchived()"
+        (ngModelChange)="filters.includeArchived.set($event)"
+      />
+      <span>Include archived</span>
+    </label>
+  </div>
+
+  <div class="nt-filter-actions">
+    <base-button variant="ghost" icon="x" (click)="clearFilters()">Clear</base-button>
+    <base-button icon="filter" (click)="applyFilters()">Apply filters</base-button>
+  </div>
+</div>
+
+<div class="card">
+  @if (loading()) {
+    <div class="nt-state">
+      <span class="spinner spinner-lg" style="color: var(--accent)"></span>
+    </div>
+  } @else if (error()) {
+    <div class="nt-state nt-error">
+      <i-lucide name="triangle-alert" [size]="28"></i-lucide>
+      <div>
+        <div style="font-weight: 600">Unable to load notifications</div>
+        <div class="text-muted">{{ error() }}</div>
+      </div>
+      <base-button variant="secondary" icon="refresh-cw" (click)="load()">Retry</base-button>
+    </div>
+  } @else if (rows().length === 0) {
+    <base-empty
+      icon="inbox"
+      title="Nothing here"
+      [subtitle]="
+        hasFilters() || unreadOnly()
+          ? 'No notifications match the current filters.'
+          : 'Notifications appear here once a business transaction completes.'
+      "
+    ></base-empty>
+  } @else {
+    <ul class="nt-list">
+      @for (row of rows(); track row.id) {
+        <li class="nt-row" [class.unread]="!row.isRead">
+          <button class="nt-row-main" type="button" (click)="openRow(row)">
+            <span class="nt-severity" [class]="'tone-' + severityTone(row.severity)">
+              {{ row.severity }}
+            </span>
+            <span class="nt-body">
+              <span class="nt-title">{{ row.title }}</span>
+              <span class="nt-message">{{ row.message }}</span>
+              <span class="nt-meta">
+                <span>{{ typeLabel(row.notificationType) }}</span>
+                <span class="nt-sep">·</span>
+                <span>{{ row.sourceModule }}</span>
+                <span class="nt-sep">·</span>
+                <span>{{ row.createdAtUtc | date: 'dd MMM yyyy, HH:mm' : 'UTC' }} UTC</span>
+                @if (row.isArchived) {
+                  <span class="badge">Archived</span>
+                }
+              </span>
+            </span>
+          </button>
+
+          @if (canManage()) {
+            <div class="nt-row-actions">
+              @if (!row.isRead) {
+                <base-button
+                  variant="ghost"
+                  size="sm"
+                  icon="check"
+                  label="Mark as read"
+                  [iconOnly]="true"
+                  [disabled]="busy()"
+                  (click)="markRead(row, $event)"
+                ></base-button>
+              }
+              <base-button
+                variant="ghost"
+                size="sm"
+                icon="archive"
+                label="Archive"
+                [iconOnly]="true"
+                [disabled]="busy() || row.isArchived"
+                (click)="archive(row, $event)"
+              ></base-button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    <div class="card-footer nt-footer">
+      <div class="nt-page-size">
+        <label for="nt-size">Rows</label>
+        <select id="nt-size" class="input" [ngModel]="size()" (ngModelChange)="changeSize($event)">
+          @for (option of [10, 20, 50, 100]; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </div>
+      <base-pagination
+        [page]="page()"
+        [size]="size()"
+        [total]="total()"
+        (pageChange)="changePage($event)"
+      ></base-pagination>
+    </div>
+  }
+</div>

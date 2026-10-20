@@ -1,0 +1,6 @@
+.assigned-screens { margin-top: 16px; padding: 18px; }
+.assigned-screens h3 { margin: 0 0 12px; }
+.assigned-screen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.assigned-screen-card { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--surface-2); }
+.assigned-screen-card strong, .assigned-screen-card small { display: block; }
+.assigned-screen-card small { margin-top: 5px; color: var(--text-muted); font-size: 11px; }

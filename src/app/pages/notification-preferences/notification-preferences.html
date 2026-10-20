@@ -1,0 +1,127 @@
+<div class="page-header">
+  <div>
+    <h1>Notification Preferences</h1>
+    <div class="page-sub">
+      Choose how you receive each notification. Preferences apply to your account only.
+    </div>
+  </div>
+  <div class="page-actions">
+    <base-button variant="secondary" icon="arrow-left" (click)="back()">Back to inbox</base-button>
+  </div>
+</div>
+
+@if (!channels().email || !channels().sms) {
+  <div class="card np-notice">
+    <i-lucide name="info" [size]="16"></i-lucide>
+    <span>
+      Only in-app notifications are delivered in this deployment. Email and SMS are listed for
+      completeness and stay disabled until a provider is configured.
+    </span>
+  </div>
+}
+
+<div class="card">
+  @if (loading()) {
+    <div class="np-state">
+      <span class="spinner spinner-lg" style="color: var(--accent)"></span>
+    </div>
+  } @else if (error()) {
+    <div class="np-state np-error">
+      <i-lucide name="triangle-alert" [size]="26"></i-lucide>
+      <div>
+        <div style="font-weight: 600">Unable to load preferences</div>
+        <div class="text-muted">{{ error() }}</div>
+      </div>
+      <base-button variant="secondary" icon="refresh-cw" (click)="load()">Retry</base-button>
+    </div>
+  } @else if (rows().length === 0) {
+    <base-empty
+      icon="bell-off"
+      title="No configurable notifications"
+      subtitle="There are no notification types available for this account."
+    ></base-empty>
+  } @else {
+    <div class="table-wrap">
+      <table class="btable np-table">
+        <thead>
+          <tr>
+            <th>Notification</th>
+            <th>Module</th>
+            <th class="np-col">In-app</th>
+            <th class="np-col">Email</th>
+            <th class="np-col">SMS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.notificationType) {
+            <tr [class.dirty]="row.dirty">
+              <td>
+                <div class="np-label">{{ row.label }}</div>
+                <div class="np-code">{{ row.notificationType }}</div>
+              </td>
+              <td><span class="badge">{{ moduleLabel(row.sourceModule) }}</span></td>
+              <td class="np-col">
+                <label class="np-switch">
+                  <input
+                    type="checkbox"
+                    [checked]="row.inAppEnabled"
+                    [disabled]="!canManage() || !channels().inApp"
+                    (change)="toggle(row, 'inAppEnabled')"
+                  />
+                  <span>{{ row.inAppEnabled ? 'On' : 'Off' }}</span>
+                </label>
+              </td>
+              <td class="np-col">
+                <label class="np-switch">
+                  <input
+                    type="checkbox"
+                    [checked]="row.emailEnabled"
+                    [disabled]="!canManage() || !channels().email"
+                    (change)="toggle(row, 'emailEnabled')"
+                  />
+                  <span>{{ channels().email ? (row.emailEnabled ? 'On' : 'Off') : 'Not configured' }}</span>
+                </label>
+              </td>
+              <td class="np-col">
+                <label class="np-switch">
+                  <input
+                    type="checkbox"
+                    [checked]="row.smsEnabled"
+                    [disabled]="!canManage() || !channels().sms"
+                    (change)="toggle(row, 'smsEnabled')"
+                  />
+                  <span>{{ channels().sms ? (row.smsEnabled ? 'On' : 'Off') : 'Not configured' }}</span>
+                </label>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer np-footer">
+      <span class="text-muted np-hint">
+        @if (!canManage()) {
+          You do not have permission to change these preferences.
+        } @else if (hasChanges()) {
+          Unsaved changes.
+        } @else {
+          All changes saved.
+        }
+      </span>
+      <div class="np-actions">
+        <base-button variant="ghost" icon="undo-2" [disabled]="saving()" (click)="reset()">
+          Reset
+        </base-button>
+        <base-button
+          icon="save"
+          [disabled]="!canManage() || !hasChanges()"
+          [loading]="saving()"
+          (click)="save()"
+        >
+          Save
+        </base-button>
+      </div>
+    </div>
+  }
+</div>

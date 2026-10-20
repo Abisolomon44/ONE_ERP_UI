@@ -1,0 +1,251 @@
+.nt-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 2px 0;
+}
+
+.nt-stat {
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 10px;
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 120px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.nt-stat-label {
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted, #6b7280);
+}
+
+.nt-stat-value {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.nt-stat:first-child {
+  border-top: 2px solid var(--accent, #2563eb);
+}
+
+.nt-stat:nth-child(2) {
+  border-top: 2px solid var(--warning, #b45309);
+}
+
+.tone-accent {
+  color: var(--accent, #2563eb);
+}
+
+.nt-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  background: var(--surface-2, #f1f5f9);
+  border-radius: 9px;
+}
+
+.nt-tab {
+  border: none;
+  background: none;
+  padding: 7px 16px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-muted, #6b7280);
+}
+
+.nt-tab.active {
+  background: var(--surface, #fff);
+  color: var(--text, #0f172a);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.nt-filters {
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.nt-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.nt-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  padding-bottom: 8px;
+}
+
+.nt-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.nt-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  padding: 40px 16px;
+}
+
+.nt-error {
+  color: var(--danger, #b91c1c);
+}
+
+.nt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nt-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  border-bottom: 1px solid var(--border, #eef2f7);
+}
+
+.nt-row.unread {
+  background: var(--accent-soft, rgba(37, 99, 235, 0.04));
+}
+
+.nt-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  text-align: left;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  padding: 13px 16px;
+  cursor: pointer;
+}
+
+.nt-row-main:hover {
+  background: var(--surface-hover, rgba(148, 163, 184, 0.10));
+}
+
+.nt-row-main:focus-visible,
+.nt-tab:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: -2px;
+}
+
+.nt-severity {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--accent, #2563eb);
+}
+
+.nt-severity.tone-success {
+  background: rgba(21, 128, 61, 0.12);
+  color: var(--success, #15803d);
+}
+
+.nt-severity.tone-cancelled {
+  background: rgba(217, 119, 6, 0.14);
+  color: var(--warning, #b45309);
+}
+
+.nt-severity.tone-failed {
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--danger, #b91c1c);
+}
+
+.nt-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.nt-title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.nt-row.unread .nt-title {
+  font-weight: 700;
+}
+
+.nt-message {
+  font-size: 12.5px;
+  color: var(--text-muted, #6b7280);
+}
+
+.nt-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--text-muted, #94a3b8);
+}
+
+.nt-sep {
+  opacity: 0.6;
+}
+
+.nt-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+}
+
+.nt-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.nt-page-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nt-page-size .input {
+  width: auto;
+  min-width: 74px;
+}
+
+@media (max-width: 640px) {
+  .nt-row {
+    flex-direction: column;
+  }
+
+  .nt-row-actions {
+    padding: 0 12px 10px;
+  }
+}

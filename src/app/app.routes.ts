@@ -86,6 +86,26 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/roles/roles').then((m) => m.RolesPage),
       },
 
+      // Audit Logs (read-only)
+      {
+        path: 'audit-logs',
+        title: 'Audit Logs',
+        loadComponent: () => import('./pages/audit-logs/audit-logs').then((m) => m.AuditLogsPage),
+      },
+      {
+        path: 'user-security',
+        title: 'User Security',
+        loadComponent: () => import('./pages/user-security/user-security').then((m) => m.UserSecurityPage),
+      },
+
+      // Notification Center (per-user inbox)
+      {
+        path: 'notifications',
+        title: 'Notifications',
+        loadComponent: () =>
+          import('./pages/notifications/notifications').then((m) => m.NotificationsPage),
+      },
+
       // ===========================
       // Administration Workspace
       // ===========================
@@ -247,6 +267,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/tenant-configuration/tenant-configuration').then((m) => m.TenantConfigurationPage),
       },
       {
+        path: 'integrations',
+        title: 'Integrations',
+        loadComponent: () => import('./pages/integrations/integrations').then((m) => m.IntegrationsPage),
+      },
+      {
         path: 'purchase-entry',
         title: 'Purchase Entry',
         loadComponent: () => import('./pages/purchase-entry/purchase-entry').then((m) => m.PurchaseEntryPage),
@@ -280,6 +305,24 @@ export const routes: Routes = [
         path: 'sales-entry',
         title: 'Sales Entry',
         loadComponent: () => import('./pages/sales-entry/sales-entry').then((m) => m.SalesEntryPage),
+      },
+      {
+        path: 'sales-register',
+        title: 'Sales Register',
+        loadComponent: () =>
+          import('./pages/sales-register/sales-register').then((m) => m.SalesRegisterPage),
+      },
+      {
+        path: 'sales-view/:id',
+        title: 'Sales View',
+        loadComponent: () =>
+          import('./pages/sales-view/sales-view').then((m) => m.SalesViewPage),
+      },
+      {
+        path: 'sales-edit/:id',
+        title: 'Sales Edit',
+        loadComponent: () =>
+          import('./pages/sales-view/sales-view').then((m) => m.SalesViewPage),
       },
       {
         path: 'sales',
@@ -342,6 +385,16 @@ export const routes: Routes = [
         path: 'reports',
         title: 'Reports',
         loadComponent: () => import('./pages/reports/reports-workspace').then((m) => m.ReportsWorkspace),
+      },
+      {
+        path: 'reports/customer-outstanding',
+        title: 'Customer Outstanding',
+        loadComponent: () => import('./pages/reports/customer-outstanding/customer-outstanding').then((m) => m.CustomerOutstandingReport),
+      },
+      {
+        path: 'reports/supplier-outstanding',
+        title: 'Supplier Outstanding',
+        loadComponent: () => import('./pages/reports/purchase-outstanding/purchase-outstanding').then((m) => m.PurchaseOutstandingReport),
       },
       {
         path: 'payment-type',
@@ -504,6 +557,19 @@ export const routes: Routes = [
         path: 'settings',
         title: 'Settings',
         loadComponent: () => import('./pages/settings/settings').then((m) => m.SettingsPage),
+      },
+      {
+        path: 'settings/number-series',
+        title: 'Number Series',
+        loadComponent: () => import('./pages/number-series/number-series').then((m) => m.NumberSeriesPage),
+      },
+      {
+        path: 'settings/notifications',
+        title: 'Notification Preferences',
+        loadComponent: () =>
+          import('./pages/notification-preferences/notification-preferences').then(
+            (m) => m.NotificationPreferencesPage,
+          ),
       },
 
       // Purchase Settings (Billing / ERP workflow mode)

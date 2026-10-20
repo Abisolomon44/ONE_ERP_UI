@@ -3,6 +3,7 @@
     <h1>Settings</h1>
     <div class="page-sub">Your profile, password and workspace appearance.</div>
   </div>
+  <a class="btn btn-secondary" href="/settings/number-series">Number Series</a>
 </div>
 
 <div class="grid grid-2" style="align-items: start; gap: 20px">
@@ -93,6 +94,27 @@
       <base-button [loading]="saving()" [disabled]="!password.current() || !password.next() || password.next() !== password.confirm()" icon="save" (click)="changePassword()">
         Update Password
       </base-button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <i-lucide name="building-2" [size]="18" style="color: var(--accent)"></i-lucide>
+      <div><h3>Company Settings</h3><div class="card-sub">Defaults for {{ auth.company()?.companyName || 'your company' }}</div></div>
+    </div>
+    <div class="card-body">
+      <button class="btn btn-secondary" (click)="loadCompanySettings()" [disabled]="settingsLoading()">Load settings</button>
+      @for (field of [
+        { key: 'DefaultLanguage', label: 'Default Language' },
+        { key: 'DateFormat', label: 'Date Format' },
+        { key: 'TimeZone', label: 'Time Zone' },
+        { key: 'NumberFormat', label: 'Number Format' },
+        { key: 'Currency', label: 'Currency' },
+        { key: 'DecimalPrecision', label: 'Decimal Precision' }
+      ]; track field.key) {
+        <base-input [label]="field.label" [value]="companySettings()[field.key] || ''" (valueChange)="updateCompanySetting(field.key, $event)"></base-input>
+      }
+      <base-button [loading]="settingsSaving()" icon="save" (click)="saveCompanySettings()">Save Company Settings</base-button>
     </div>
   </div>
 </div>

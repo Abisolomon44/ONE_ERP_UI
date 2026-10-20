@@ -29,7 +29,17 @@ export interface SaleEntryStore {
   code?: string | null;
 }
 
+export interface SaleEntryWarehouse {
+  id: number;
+  companyId: number;
+  branchId?: number | null;
+  name: string;
+  code?: string | null;
+  isDefault: boolean;
+}
+
 export interface SaleEntryCounter {
+  assignmentId: number;
   id: number;
   code: string;
   name: string;
@@ -48,11 +58,11 @@ export interface SaleEntryOperator {
 export interface SaleEntryPOSSession {
   id: number;
   sessionNumber: string;
-  status: string;
+  status: string | number;
+  statusText?: string;
   openingCash: number;
   openedAt: string;
   openedBy: string;
-  statusText: string;
 }
 
 export interface SaleEntryContextResponse {
@@ -62,6 +72,7 @@ export interface SaleEntryContextResponse {
   companies: SaleEntryCompany[];
   branches: SaleEntryBranch[];
   stores: SaleEntryStore[];
+  warehouses: SaleEntryWarehouse[];
 
   company: SaleEntryCompany | null;
   branch: SaleEntryBranch | null;
@@ -70,6 +81,7 @@ export interface SaleEntryContextResponse {
   counter: SaleEntryCounter | null;
   operator: SaleEntryOperator | null;
   posSession: SaleEntryPOSSession | null;
+  selectedWarehouseId?: number | null;
 }
 
 export interface SaleEntryContextValidateRequest {
@@ -79,6 +91,8 @@ export interface SaleEntryContextValidateRequest {
   counterId: number;
   operatorId: number;
   posSessionId: number;
+  assignmentId: number;
+  warehouseId?: number | null;
 }
 
 export interface SaleEntryContextValidateResponse {
@@ -91,18 +105,21 @@ export interface SaleEntryContextValidateResponse {
 @Injectable({ providedIn: 'root' })
 export class SaleEntryContextService {
   private readonly baseUrl = `${environment.apiUrl}/api/sales`;
+  private validatedSnapshot: { request: SaleEntryContextValidateRequest; context: SaleEntryContextResponse; contextToken: string } | null = null;
 
   constructor(private readonly http: HttpClient) {}
 
   async getContext(
     companyId?: number,
     branchId?: number,
-    storeId?: number
+    storeId?: number,
+    counterId?: number
   ): Promise<SaleEntryContextResponse> {
     let params = new HttpParams();
     if (companyId) params = params.set('companyId', companyId);
     if (branchId) params = params.set('branchId', branchId);
     if (storeId) params = params.set('storeId', storeId);
+    if (counterId) params = params.set('counterId', counterId);
 
     return firstValueFrom(
       this.http.get<SaleEntryContextResponse>(`${this.baseUrl}/sale-entry-context`, { params })
@@ -113,5 +130,17 @@ export class SaleEntryContextService {
     return firstValueFrom(
       this.http.post<SaleEntryContextValidateResponse>(`${this.baseUrl}/sale-entry-context/validate`, request)
     );
+  }
+
+  cacheValidatedContext(request: SaleEntryContextValidateRequest, context: SaleEntryContextResponse, contextToken: string): void {
+    this.validatedSnapshot = { request: { ...request }, context, contextToken };
+  }
+
+  getValidatedSnapshot(): { request: SaleEntryContextValidateRequest; context: SaleEntryContextResponse; contextToken: string } | null {
+    return this.validatedSnapshot;
+  }
+
+  clearValidatedContext(): void {
+    this.validatedSnapshot = null;
   }
 }

@@ -30,6 +30,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { PermissionService } from '../../core/services/permission.service';
 import { KeyboardShortcutService } from '../../core/keyboard/keyboard-shortcut.service';
 import { SalesHubService } from '../../core/sales-hub.service';
+import { FullViewService, FullViewToggle } from '../../shared/full-view';
 import { ThemeService } from '../../core/services/theme.service';
 import { SaleEntryContextPopupComponent } from './sale-entry-context-popup.component';
 import { SaleEntryContextResponse } from '../../core/services/sale-entry-context.service';
@@ -97,7 +98,7 @@ interface SaleTabState {
 @Component({
   selector: 'app-sales-entry',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, LucideAngularModule, SaleEntryContextPopupComponent],
+  imports: [FormsModule, DecimalPipe, LucideAngularModule, SaleEntryContextPopupComponent, FullViewToggle],
   templateUrl: './sales-entry.html',
   styleUrl: './sales-entry.css',
 })
@@ -113,6 +114,7 @@ export class SalesEntryPage implements OnInit {
   private readonly router = inject(Router);
   private readonly el = inject(ElementRef);
   protected readonly kb = inject(KeyboardShortcutService);
+  protected readonly fullView = inject(FullViewService);
   private readonly hub = inject(SalesHubService);
   private readonly docPrint = inject(DocumentPrintService);
   protected readonly theme = inject(ThemeService);
@@ -203,6 +205,13 @@ export class SalesEntryPage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    // Full view applies to the STANDALONE /sales-entry workstation route only.
+    // When embedded inside the Sales workspace (/sales) the normal layout stays.
+    // Exit (button or Esc) returns to the Sales workspace overview.
+    const isStandaloneRoute = this.router.url.startsWith('/sales-entry');
+    if (isStandaloneRoute) {
+      this.fullView.enable();
+    }
     this.canView.set(this.perm.has('sales.view'));
     this.canManage.set(this.perm.has('sales.manage'));
     this.registerShortcuts();
@@ -236,6 +245,8 @@ export class SalesEntryPage implements OnInit {
   }
 
   ngOnDestroy(): void {
+    // Leaving the screen always drops back to the normal shell layout.
+    this.fullView.exit();
     this.kbDeregs.forEach((d) => d());
     this.kbDeregs = [];
   }
@@ -248,7 +259,7 @@ export class SalesEntryPage implements OnInit {
     this.showContextPopup.set(false);
     // Navigate back to sales register if no tabs open
     if (!this.tabs().length) {
-      this.router.navigate(['/sales']);
+      this.router.navigate(['/sales'], { queryParams: { tab: 'list' } });
     }
   }
 
@@ -256,9 +267,6 @@ export class SalesEntryPage implements OnInit {
     this.validatedContext.set(event.context);
     this.contextValidated.set(true);
     this.showContextPopup.set(false);
-
-    // Store context token for API calls (could use a service)
-    sessionStorage.setItem('sale_entry_context_token', event.contextToken);
 
     // Create new document with validated context
     this.createNewDocWithContext(event.context);
@@ -278,7 +286,7 @@ export class SalesEntryPage implements OnInit {
     nextTab.contextOperatorType = ctx.operator?.type ?? '';
     nextTab.contextSalesperson = ctx.counter?.assignment ?? ctx.operator?.name ?? '';
     nextTab.contextPosSessionNumber = ctx.posSession?.sessionNumber ?? '';
-    nextTab.contextPosSessionStatus = ctx.posSession?.status ?? '';
+    nextTab.contextPosSessionStatus = String(ctx.posSession?.status ?? '');
 
     this.tabs.update((tabs) => [...tabs, nextTab]);
     this.activeTabId.set(nextTab.saleTabId);
@@ -646,7 +654,7 @@ export class SalesEntryPage implements OnInit {
   protected ctxPosStatus(): string {
     const active = this.activeTab;
     if (active?.contextPosSessionStatus) return active.contextPosSessionStatus;
-    return this.validatedContext()?.posSession?.status || '—';
+    return String(this.validatedContext()?.posSession?.status || '—');
   }
 
   // ============================================================

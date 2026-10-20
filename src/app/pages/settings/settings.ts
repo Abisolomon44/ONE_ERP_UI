@@ -1,5 +1,5 @@
 ﻿import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { LucideAngularModule } from 'lucide-angular';
 import { ThemeService, AccentColor } from '../../core/services/theme.service';
@@ -21,13 +21,16 @@ interface AccentOption {
   templateUrl: './settings.html',
   styleUrl: './settings.css',
 })
-export class SettingsPage {
+export class SettingsPage implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
   protected readonly theme = inject(ThemeService);
   protected readonly auth = inject(AuthService);
 
   protected readonly saving = signal(false);
+  protected readonly companySettings = signal<Record<string, string>>({});
+  protected readonly settingsLoading = signal(false);
+  protected readonly settingsSaving = signal(false);
 
   protected readonly password = {
     current: signal(''),
@@ -43,6 +46,10 @@ export class SettingsPage {
     { value: 'red', label: 'Red', color: '#dc2626' },
   ];
 
+  ngOnInit(): void {
+    void this.loadCompanySettings();
+  }
+
   protected get initials(): string {
     const name = this.auth.user()?.fullName || this.auth.user()?.username || 'A';
     const parts = name.trim().split(/\s+/);
@@ -52,6 +59,31 @@ export class SettingsPage {
   protected get passwordMismatch(): string {
     if (!this.password.next() || !this.password.confirm()) return '';
     return this.password.next() !== this.password.confirm() ? 'Passwords do not match' : '';
+  }
+
+  protected async loadCompanySettings(): Promise<void> {
+    this.settingsLoading.set(true);
+    try {
+      const rows = await firstValueFrom(this.http.get<Array<{ settingKey: string; settingValue?: string }>>('/api/settings'));
+      this.companySettings.set(Object.fromEntries(rows.map((row) => [row.settingKey, row.settingValue ?? ''])));
+    } finally {
+      this.settingsLoading.set(false);
+    }
+  }
+
+  protected updateCompanySetting(key: string, value: string): void {
+    this.companySettings.update((current) => ({ ...current, [key]: value }));
+  }
+
+  protected async saveCompanySettings(): Promise<void> {
+    if (this.settingsSaving()) return;
+    this.settingsSaving.set(true);
+    try {
+      await firstValueFrom(this.http.put('/api/settings', { settings: this.companySettings() }));
+      this.toast.success('Company settings saved');
+    } finally {
+      this.settingsSaving.set(false);
+    }
   }
 
   protected async changePassword(): Promise<void> {

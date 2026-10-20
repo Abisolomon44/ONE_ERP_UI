@@ -52,6 +52,7 @@ export interface MasterField {
   maxLength?: number;
   options?: DropdownOption[];
   screenCode?: string;
+  cardMode?: boolean;
 }
 
 export interface MasterTab {
@@ -262,6 +263,17 @@ export class MasterPage implements OnInit {
 
   /** Names of required fields currently missing a value (client-side validation). */
   protected readonly invalidFields = signal<Set<string>>(new Set());
+  protected readonly visiblePasswords = signal<Set<string>>(new Set());
+
+  protected togglePassword(fieldName: string): void {
+    const next = new Set(this.visiblePasswords());
+    if (next.has(fieldName)) next.delete(fieldName); else next.add(fieldName);
+    this.visiblePasswords.set(next);
+  }
+
+  protected isPasswordVisible(fieldName: string): boolean {
+    return this.visiblePasswords().has(fieldName);
+  }
 
   protected get gridColumns(): GridColumn<Record<string, unknown>>[] {
     return this.config.columns.map(column => ({
@@ -320,6 +332,15 @@ export class MasterPage implements OnInit {
   /** True when a table cell references a company/branch/warehouse outside the current data scope. */
   protected isNoAccessCell(col: MasterColumn, row: Record<string, any>): boolean {
     return this.isOutOfScopeValue(col.field, row?.[col.field]);
+  }
+
+  protected isActiveStatus(value: any): boolean {
+    return String(value ?? '').trim().toLowerCase() === 'active';
+  }
+
+  protected isInactiveStatus(value: any): boolean {
+    const status = String(value ?? '').trim().toLowerCase();
+    return status === 'inactive' || status === 'deactive';
   }
 
   /** True when a form dropdown currently holds an out-of-scope company/branch/warehouse value. */
@@ -423,6 +444,49 @@ export class MasterPage implements OnInit {
     this.saveClick.emit();
   }
 
+  /** Move through the common master form with Enter, matching Tab order. */
+  protected advanceOnEnter(event: Event): void {
+    const keyboard = event as KeyboardEvent;
+    if (keyboard.key !== 'Enter' || keyboard.shiftKey || keyboard.altKey || keyboard.ctrlKey) return;
+    const current = event.target as HTMLElement;
+    const fieldName = current.getAttribute('data-master-field');
+    if (fieldName === 'email' && current instanceof HTMLInputElement && current.value.trim()
+      && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(current.value.trim())) {
+      current.focus();
+      this.toast.error('Enter a valid email address');
+      return;
+    }
+    if (current.tagName.toLowerCase() === 'textarea') return;
+    keyboard.preventDefault();
+    const form = current.closest('.card');
+    if (!form) return;
+    const controls = Array.from(form.querySelectorAll<HTMLElement>(
+      'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])'
+    )).filter((el) => el.offsetParent !== null && el.tabIndex !== -1);
+    const index = controls.indexOf(current);
+    const next = controls[index + 1];
+    if (next) next.focus();
+  }
+
+  protected restrictMasterKey(event: KeyboardEvent, fieldName: string): void {
+    if (event.ctrlKey || event.metaKey || event.altKey || ['Enter', 'Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    if (fieldName === 'username' && !/^[a-zA-Z0-9]$/.test(event.key)) event.preventDefault();
+    if (fieldName === 'mobile' && !/^\d$/.test(event.key)) event.preventDefault();
+  }
+
+  protected normalizeMasterValue(event: Event, fieldName: string): void {
+    const input = event.target as HTMLInputElement;
+    if (fieldName === 'username') {
+      const value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      input.value = value;
+      this.userModel[fieldName] = value;
+    } else if (fieldName === 'mobile') {
+      const value = input.value.replace(/\D/g, '');
+      input.value = value;
+      this.userModel[fieldName] = value;
+    }
+  }
+
   //===========================
   // Required-field validation
   //===========================
@@ -490,6 +554,7 @@ export class MasterPage implements OnInit {
   }
 
   onFieldChange(name: string, value: any): void {
+    this.userModel[name] = value;
     this.clearInvalid(name);
     this.fieldChange.emit({ name, value });
   }
