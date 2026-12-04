@@ -18,6 +18,7 @@ import {
 } from '../../core/services/master_service';
 import { ToastService } from '../../core/services/toast.service';
 import { PermissionService } from '../../core/services/permission.service';
+import { ThemeService } from '../../core/services/theme.service';
 
 export interface DropdownOption {
   value: any;
@@ -43,6 +44,7 @@ export interface PriceListDetailRow {
 })
 export class PriceListPage implements OnInit {
   private readonly admin = inject(AdministrationService);
+  protected readonly theme = inject(ThemeService);
   private readonly billing = inject(BillingMasterService);
   private readonly toast = inject(ToastService);
   private readonly perm = inject(PermissionService);
@@ -207,6 +209,18 @@ export class PriceListPage implements OnInit {
   protected onFieldChange(event: { name: string; value: any }): void {
     this.userModel[event.name] = event.value;
     console.log('[PriceList] fieldChange:', event.name, event.value);
+  }
+
+  /** Native multiple-select values can arrive as strings or as ngValue objects.
+   * Normalize them to numeric IDs so the junction-table add action always sees
+   * the checked options. */
+  protected onPriceTypeSelectionChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const ids = Array.from(select.selectedOptions)
+      .map(option => Number(option.value))
+      .filter(id => Number.isFinite(id) && id > 0);
+    this.userModel['priceTypeIds'] = ids;
+    this.onFieldChange({ name: 'priceTypeIds', value: ids });
   }
 
   protected async loadDetails(priceListId: number): Promise<void> {

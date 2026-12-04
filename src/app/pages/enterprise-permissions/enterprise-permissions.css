@@ -37,3 +37,32 @@
 .tab-panel {
   min-height: 200px;
 }
+
+@media (min-width: 901px) {
+  :host:has(.matrix-active) {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .page.matrix-active {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .matrix-active > .page-header,
+  .matrix-active > .tabs {
+    flex: 0 0 auto;
+  }
+
+  .matrix-active > .tab-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+}

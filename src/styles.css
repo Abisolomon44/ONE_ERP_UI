@@ -107,6 +107,27 @@ a:hover { text-decoration: underline; }
 .shell-body { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .shell-main { flex: 1; padding: 24px 28px; overflow: auto; }
 
+@media (min-width: 901px) {
+  .shell:has(app-role-permission-matrix) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .shell:has(app-role-permission-matrix) .shell-body {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .shell:has(app-role-permission-matrix) .shell-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .shell:has(app-role-permission-matrix) .shell-content-breadcrumb {
+    flex: 0 0 auto;
+  }
+}
+
 /* User entry is a fixed-height master form; keep the dropdown overlay from
    creating a second page scrollbar. Its own option list remains scrollable. */
 .shell:has(app-users) .shell-main { overflow: hidden; }

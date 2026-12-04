@@ -57,6 +57,14 @@ interface WorkspaceNode {
   domains: DomainNode[];
 }
 
+interface ScreenEntry {
+  screen: ScreenNode;
+  workspace: WorkspaceNode;
+  domain: DomainNode;
+  module: ModuleNode;
+  subModule: SubModuleNode;
+}
+
 @Component({
   selector: 'app-role-permission-matrix',
   standalone: true,
@@ -72,6 +80,10 @@ export class RolePermissionMatrixPage {
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly selectedRoleId = signal<string>('');
+  protected readonly selectedWorkspaceId = signal(0);
+  protected readonly selectedModuleId = signal(0);
+  protected readonly selectedScreenId = signal(0);
+  protected readonly screenSearch = signal('');
 
   protected readonly roles = signal<Role[]>([]);
   protected readonly workspaces = signal<Workspace[]>([]);
@@ -154,6 +166,48 @@ export class RolePermissionMatrixPage {
     return [...workspaceMap.values()];
   });
 
+  protected readonly screenEntries = computed<ScreenEntry[]>(() =>
+    this.tree().flatMap((workspace) =>
+      workspace.domains.flatMap((domain) =>
+        domain.modules.flatMap((module) =>
+          module.subModules.flatMap((subModule) =>
+            subModule.screens.map((screen) => ({ screen, workspace, domain, module, subModule })),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  protected readonly workspaceChoices = computed(() =>
+    this.tree().filter((workspace) => workspace.domains.some((domain) =>
+      domain.modules.some((module) => module.subModules.some((sub) => sub.screens.length > 0)))),
+  );
+
+  protected readonly moduleChoices = computed(() => {
+    const modules = new Map<number, ModuleNode>();
+    for (const entry of this.screenEntries()) {
+      if (!this.selectedWorkspaceId() || entry.workspace.id === this.selectedWorkspaceId())
+        modules.set(entry.module.id, entry.module);
+    }
+    return [...modules.values()];
+  });
+
+  protected readonly visibleScreens = computed(() => {
+    const query = this.screenSearch().trim().toLowerCase();
+    return this.screenEntries().filter((entry) =>
+      (!this.selectedWorkspaceId() || entry.workspace.id === this.selectedWorkspaceId()) &&
+      (!this.selectedModuleId() || entry.module.id === this.selectedModuleId()) &&
+      (!query || [entry.screen.name, entry.screen.code, entry.subModule.name, entry.module.name]
+        .some((value) => value.toLowerCase().includes(query))),
+    );
+  });
+
+  protected readonly focusedScreen = computed(() =>
+    this.visibleScreens().find((entry) => entry.screen.id === this.selectedScreenId())
+      ?? this.visibleScreens()[0] ?? null,
+  );
+  protected readonly focusedScreenId = computed(() => this.focusedScreen()?.screen.id ?? 0);
+
   protected readonly selectedRoleName = computed(() => {
     const roleId = parseInt(this.selectedRoleId(), 10);
     const role = this.roles().find((r) => r.roleId === roleId);
@@ -167,6 +221,40 @@ export class RolePermissionMatrixPage {
     }
     return count;
   });
+
+  protected grantedActions(screenId: number): number {
+    return this.actions().filter((action) => this.isAllowed(screenId, action.id)).length;
+  }
+
+  protected actionDescription(action: Action): string {
+    const descriptions: Record<string, string> = {
+      view: 'Open the screen and see its records.',
+      create: 'Add new records on this screen.',
+      edit: 'Change existing records on this screen.',
+      delete: 'Remove records on this screen.',
+      export: 'Download data from this screen.',
+      print: 'Print records from this screen.',
+      approve: 'Approve records on this screen.',
+    };
+    return descriptions[action.actionCode.toLowerCase()]
+      ?? `Use the ${action.actionName.toLowerCase()} action on this screen.`;
+  }
+
+  protected changeWorkspace(event: Event): void {
+    this.selectedWorkspaceId.set(Number((event.target as HTMLSelectElement).value));
+    this.selectedModuleId.set(0);
+    this.selectedScreenId.set(0);
+  }
+
+  protected changeModule(event: Event): void {
+    this.selectedModuleId.set(Number((event.target as HTMLSelectElement).value));
+    this.selectedScreenId.set(0);
+  }
+
+  protected changeSearch(event: Event): void {
+    this.screenSearch.set((event.target as HTMLInputElement).value);
+    this.selectedScreenId.set(0);
+  }
 
   constructor() {
     void this.loadInitial();
@@ -191,6 +279,8 @@ export class RolePermissionMatrixPage {
       this.subModules.set(subModules.filter((s) => s.isActive));
       this.screens.set(screens.filter((s) => s.isActive));
       this.actions.set(actions.filter((a) => a.isActive));
+      const first = this.workspaceChoices()[0];
+      this.selectedWorkspaceId.set(first?.id ?? 0);
     } catch {
       this.toast.error('Failed to load permission data');
     } finally {
@@ -212,7 +302,7 @@ export class RolePermissionMatrixPage {
       );
       this.existingPermissions.set(permissions);
       this.buildPermissionState(permissions);
-      this.expandAll();
+      this.selectedScreenId.set(0);
     } catch {
       this.toast.error('Failed to load role permissions');
     } finally {
@@ -538,6 +628,13 @@ export class RolePermissionMatrixPage {
     this.expandedDomains.set(domainIds);
     this.expandedModules.set(moduleIds);
     this.expandedSubModules.set(subModuleIds);
+  }
+
+  private expandOverview(): void {
+    this.expandedWorkspaces.set(new Set(this.tree().map((w) => w.id)));
+    this.expandedDomains.set(new Set(this.domains().map((d) => d.id)));
+    this.expandedModules.set(new Set());
+    this.expandedSubModules.set(new Set());
   }
 
   protected expandAllNodes(): void {

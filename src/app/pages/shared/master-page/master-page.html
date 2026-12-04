@@ -99,7 +99,7 @@
       <app-data-grid
         [columns]="gridColumns"
         [rows]="filteredData"
-        [loading]="loading"
+        [loading]="loading && data.length === 0"
         [searchText]="searchText"
         [pageSize]="pageSize"
         [pageSizes]="pageSizes"
@@ -110,7 +110,7 @@
       </app-data-grid>
       <div class="table-wrap legacy-grid">
 
-        @if (loading) {
+        @if (loading && data.length === 0) {
           <div class="list-loading">
             <div class="spinner-lg spinner"></div>
             <span>Loading records…</span>

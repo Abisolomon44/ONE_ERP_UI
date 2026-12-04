@@ -34,6 +34,9 @@
         <button class="dsg-btn" type="button" (click)="addSection()" [disabled]="!canEdit()">
           <lucide-icon name="plus" size="12"></lucide-icon> Section
         </button>
+        <button class="dsg-btn" type="button" (click)="applyCleanA4Layout()" [disabled]="!canEdit()" title="Replace this draft with a clean A4 tax invoice layout">
+          Clean A4 Layout
+        </button>
         <button class="dsg-btn" type="button" (click)="save()" [disabled]="!canEdit() || saving()">
           <lucide-icon name="save" size="12"></lucide-icon> {{ saving() ? 'Saving…' : 'Save' }}
         </button>

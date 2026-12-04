@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { LucideAngularModule } from 'lucide-angular';
@@ -21,6 +21,7 @@ interface DashboardSubscription {
   styleUrl: './subscription-billing.css',
 })
 export class SubscriptionBillingPage {
+  readonly embedded = input(false);
   private readonly http = inject(HttpClient);
   protected readonly loading = signal(true);
   protected readonly error = signal('');

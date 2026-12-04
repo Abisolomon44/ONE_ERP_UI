@@ -1,6 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuthService } from '../../core/services/auth.service';
 import { LucideAngularModule } from 'lucide-angular';
 
 import { WorkspacesPage } from '../workspaces/workspaces';
@@ -73,7 +72,6 @@ const TABS: { id: EnterpriseTab; label: string; icon: string }[] = [
 export class EnterprisePermissionsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly auth = inject(AuthService);
 
   protected readonly tabs = TABS;
   protected readonly tab = signal<EnterpriseTab>('workspaces');
@@ -84,9 +82,6 @@ export class EnterprisePermissionsPage {
       if (t && TABS.some((x) => x.id === t)) this.tab.set(t);
     });
 
-    if (!this.auth.user()?.isSuperAdmin) {
-      this.router.navigate(['/dashboard']);
-    }
   }
 
   protected setTab(t: EnterpriseTab): void {

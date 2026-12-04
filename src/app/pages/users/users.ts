@@ -1,4 +1,3 @@
-﻿import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -20,7 +19,7 @@ interface RoleToggle {
 @Component({
   selector: 'app-users',
   standalone: true,
-  imports: [DatePipe, LucideAngularModule, MasterPage, BaseDialog, BaseInput, BaseButton],
+  imports: [LucideAngularModule, MasterPage, BaseDialog, BaseInput, BaseButton],
   templateUrl: './users.html',
   styleUrl: './users.css',
 })
@@ -154,9 +153,14 @@ export class UsersPage {
       this.toast.error('Password is required for a new user');
       return;
     }
+    const roleIds = this.userModel['roleIds'] ?? this.selectedRoleIds();
+    const superAdminRoleId = this.roles().find((role) => role.code.toLowerCase() === 'superadmin')?.roleId;
+    if (superAdminRoleId && roleIds.includes(superAdminRoleId) && !this.editing()?.isSuperAdmin) {
+      this.toast.error('Only the tenant owner can be Super Admin.');
+      return;
+    }
     this.saving.set(true);
     try {
-      const roleIds = this.userModel['roleIds'] ?? this.selectedRoleIds();
       if (this.editing()) {
         const id = this.editing()!.userId;
         await firstValueFrom(

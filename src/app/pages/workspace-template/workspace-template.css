@@ -37,6 +37,12 @@
   border-bottom: 1px solid var(--ws-border);
 }
 
+/* Keep the workspace intentionally compact. The shell already owns the main
+   screen search, theme control, notifications and profile actions. */
+.workspace-page {
+  max-width: 670px;
+}
+
 .workspace-title {
   display: flex;
   align-items: center;
@@ -68,6 +74,26 @@
   color: var(--ws-text);
   margin: 0 0 2px;
   line-height: 1.3;
+}
+
+.workspace-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  color: var(--ws-text-3);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.workspace-breadcrumb a {
+  color: var(--ws-accent);
+  text-decoration: none;
+}
+
+.workspace-breadcrumb a:hover {
+  color: var(--ws-accent-hover);
+  text-decoration: underline;
 }
 
 .workspace-title p {
@@ -269,47 +295,161 @@
   line-height: 1.4;
 }
 
-/* ============================ Domain Groups ============================ */
-.domain-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
-  gap: 14px;
+/* ============================ Design 2: Accordion ============================ */
+.accordion-groups {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 630px;
 }
 
-.domain-group {
-  background: var(--ws-surface);
-  border: 1px solid var(--ws-border);
-  border-radius: var(--radius);
-  padding: 14px 16px 10px;
-  min-width: 0;
+.accordion-section {
 }
 
-.domain-group-header {
+.accordion-section-header {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-height: 48px;
+  padding: 0 6px;
+  color: var(--ws-text);
   font-weight: 700;
-  font-size: 12px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--ws-text);
-  padding-bottom: 10px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--ws-border);
+  user-select: none;
 }
 
-.domain-group-header i-lucide {
+.accordion-section-header > i-lucide:first-child {
   display: flex;
   color: var(--ws-accent);
   flex-shrink: 0;
 }
 
-.domain-module {
-  padding: 10px 0 4px;
+.accordion-content {
+  max-height: none;
+  overflow: visible;
+  padding: 0 0 10px 28px;
 }
 
-.domain-module + .domain-module {
+.accordion-module {
+  padding: 12px 0 4px;
+}
+
+.accordion-module-name {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  color: var(--ws-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.accordion-module-name::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  margin-right: 9px;
+  border-radius: 2px;
+  background: var(--ws-accent);
+}
+
+.accordion-submodule {
+  margin: 4px 0 6px 12px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ws-border);
+  border-radius: var(--radius);
+  background: var(--ws-surface);
+}
+
+.accordion-submodule-name {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 13px;
+  color: var(--ws-text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: var(--ws-surface-2);
+}
+
+.accordion-screen-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 0;
   border-top: 1px solid var(--ws-border);
+  border-radius: 0;
+  background: var(--ws-surface);
+  color: var(--ws-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--ws-transition), color var(--ws-transition), border-color var(--ws-transition);
+}
+
+/* Compact single-column shortcut list. */
+.accordion-submodule {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.accordion-submodule-name {
+  grid-column: 1 / -1;
+}
+
+.accordion-screen-link:last-child { border-bottom: 0; }
+
+.shortcut-row-label {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.shortcut-row-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  color: var(--ws-accent);
+  background: var(--ws-accent-soft);
+  flex: 0 0 auto;
+}
+
+.accordion-screen-link:hover {
+  border-left: 3px solid var(--ws-accent);
+  padding-left: 9px;
+  background: var(--ws-accent-soft);
+  color: var(--ws-accent);
+}
+
+.accordion-screen-link:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: -2px;
+}
+
+.accordion-screen-link i-lucide {
+  display: flex;
+  color: var(--ws-text-3);
+  transition: transform var(--ws-transition), color var(--ws-transition);
+}
+
+.accordion-screen-link:hover i-lucide {
+  color: var(--ws-accent);
+  transform: translateX(2px);
+}
+
+/* Legacy selectors retained for pages that still reference the old template classes. */
+.domain-module {
+  padding: 10px 0 4px;
 }
 
 .domain-module-name {
@@ -336,6 +476,8 @@
   padding: 2px 0 4px 10px;
   border-left: 1px solid var(--ws-border);
   margin-left: 1px;
+  display: flex;
+  flex-direction: column;
 }
 
 .domain-submodule + .domain-submodule {
@@ -352,23 +494,29 @@
 }
 
 .domain-screen-link {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  margin: 0 6px 6px 0;
-  padding: 4px 11px;
-  border: 1px solid var(--ws-border);
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--ws-border);
   border-radius: var(--radius-sm);
-  background: var(--ws-surface-2);
-  color: var(--ws-text-2);
-  font-size: 12px;
-  font-weight: 500;
+  background: transparent;
+  color: var(--ws-text);
+  font-size: 12.5px;
+  font-weight: 600;
   text-decoration: none;
   transition: border-color var(--ws-transition), background var(--ws-transition), color var(--ws-transition);
 }
 
+.domain-screen-link:last-child {
+  border-bottom-color: transparent;
+}
+
 .domain-screen-link:hover {
-  border-color: var(--ws-accent);
   background: var(--ws-accent-soft);
   color: var(--ws-accent);
 }
@@ -391,8 +539,9 @@
 
 /* ============================ Responsive ============================ */
 @media (max-width: 720px) {
-  .domain-groups {
-    grid-template-columns: 1fr;
+  .workspace-page,
+  .accordion-groups {
+    max-width: none;
   }
 
   .search-input {
@@ -411,7 +560,9 @@
   .shortcut-icon i-lucide,
   .icon-btn,
   .domain-screen-link,
-  .domain-screen-link i-lucide {
+  .domain-screen-link i-lucide,
+  .accordion-screen-link,
+  .accordion-screen-link i-lucide {
     transition: none;
   }
 }

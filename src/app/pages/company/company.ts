@@ -63,7 +63,6 @@ export class CompanyPage implements OnInit {
       { name: 'Contact', fields: ['website', 'email', 'phone', 'mobile'] },
       { name: 'Localization', fields: ['currencyId', 'languageId', 'timeZoneId', 'dateFormat', 'timeFormat', 'numberFormat'] },
       { name: 'Configuration', fields: ['multiBranchEnabled', 'multiWarehouseEnabled', 'multiCurrencyEnabled', 'defaultFinancialYearId', 'defaultWarehouseId'] },
-      { name: 'Branding', fields: ['theme', 'primaryColor', 'secondaryColor', 'remarks'] },
       { name: 'Status', fields: ['isActive', 'isBlocked'] },
     ],
 
@@ -101,11 +100,6 @@ export class CompanyPage implements OnInit {
       { name: 'multiCurrencyEnabled', label: 'Multi-Currency', type: 'checkbox' },
       { name: 'defaultFinancialYearId', label: 'Default Financial Year', type: 'dropdown', options: [] },
       { name: 'defaultWarehouseId', label: 'Default Warehouse', type: 'dropdown', options: [] },
-
-      { name: 'theme', label: 'Theme', type: 'text', maxLength: 50 },
-      { name: 'primaryColor', label: 'Primary Color', type: 'text', maxLength: 20 },
-      { name: 'secondaryColor', label: 'Secondary Color', type: 'text', maxLength: 20 },
-      { name: 'remarks', label: 'Remarks', type: 'textarea', maxLength: 1000 },
 
       { name: 'isActive', label: 'Active', type: 'checkbox' },
       { name: 'isBlocked', label: 'Blocked', type: 'checkbox' },

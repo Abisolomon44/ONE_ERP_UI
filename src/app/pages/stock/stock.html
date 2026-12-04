@@ -6,6 +6,7 @@
         <lucide-icon name="package-2"></lucide-icon>
       </div>
       <div class="header-text">
+        <span class="section-kicker">INVENTORY CONTROL</span>
         <h1>Stock Management</h1>
         <p class="page-sub">Monitor inventory balances and stock movements.</p>
       </div>
@@ -32,6 +33,9 @@
           <lucide-icon name="git-branch"></lucide-icon>
           <span>Transactions</span>
         </button>
+        <button class="refresh-btn" type="button" (click)="load()" [disabled]="loading()" aria-label="Refresh stock">
+          <lucide-icon name="refresh-cw"></lucide-icon>
+        </button>
       </div>
     </div>
   </header>
@@ -49,7 +53,7 @@
   } @else {
 
     <!-- ===================== SUMMARY CARDS (On Hand mode) ===================== -->
-    @if (mode() === 'onhand' && !loading() && rows().length > 0) {
+    @if (mode() === 'onhand') {
       <section class="summary-cards" aria-label="Stock summary">
         <article class="card stat-card">
           <div class="stat-icon accent">
@@ -94,9 +98,10 @@
     <div class="toolbar card">
       @if (mode() === 'onhand') {
         <div class="search-group">
+          <div class="toolbar-title">Find inventory</div>
           <label for="stock-search" class="visually-hidden">Search products</label>
           <div class="input-wrap">
-            <lucide-icon name="search" class="input-prefix"></lucide-icon>
+            <span class="search-icon-shell" aria-hidden="true"><lucide-icon name="search"></lucide-icon></span>
             <input
               id="stock-search"
               type="search"
@@ -108,7 +113,7 @@
               aria-describedby="search-hint"
             />
           </div>
-          <span id="search-hint" class="field-hint">Press Enter to search</span>
+          <span id="search-hint" class="field-hint">Search by product, warehouse or unit. Press Enter to apply.</span>
         </div>
       }
       <div class="toolbar-actions">
@@ -157,34 +162,45 @@
               <thead>
                 <tr>
                   <th scope="col">Product</th>
+                  <th scope="col">Branch</th>
                   <th scope="col">Warehouse</th>
                   <th scope="col">Unit</th>
                   <th scope="col" class="num">Qty</th>
+                  <th scope="col" class="num">Reserved</th>
                   <th scope="col" class="num">Available</th>
+                  <th scope="col" class="num">Reorder</th>
                   <th scope="col" class="num">Avg Cost</th>
                   <th scope="col" class="num">Last Rate</th>
+                  <th scope="col" class="num">Stock Value</th>
+                  <th scope="col">Status</th>
                 </tr>
               </thead>
               <tbody>
                 @for (r of rows(); track r.stockId) {
                   <tr>
                     <td class="col-product">
-                      <span class="id-badge">#{{ r.productId }}</span>
+                      <span>{{ r.productName || ('#' + r.productId) }}</span>
+                      <small>{{ r.productCode || ('ID ' + r.productId) }}</small>
                     </td>
+                    <td class="col-branch">{{ r.branchName || ('#' + r.branchId) }}</td>
                     <td class="col-warehouse">
-                      <span class="id-badge">#{{ r.warehouseId }}</span>
+                      {{ r.warehouseName || ('#' + r.warehouseId) }}
                     </td>
                     <td class="col-unit">
-                      <span class="id-badge">#{{ r.unitId }}</span>
+                      {{ r.unitName || ('#' + r.unitId) }}
                     </td>
                     <td class="num">{{ r.quantity | number: '1.3-3' }}</td>
+                    <td class="num">{{ r.reservedQuantity | number: '1.3-3' }}</td>
                     <td class="num available">
                       <span [class.low]="(r.availableQuantity ?? 0) <= 0" [class.critical]="(r.availableQuantity ?? 0) < 0">
                         {{ r.availableQuantity | number: '1.3-3' }}
                       </span>
                     </td>
+                    <td class="num">{{ r.reorderLevel == null ? '—' : (r.reorderLevel | number: '1.3-3') }}</td>
                     <td class="num currency">{{ r.averageCost | number: '1.2-2' }}</td>
                     <td class="num currency">{{ r.lastPurchaseRate | number: '1.2-2' }}</td>
+                    <td class="num currency">{{ r.stockValue | number: '1.2-2' }}</td>
+                    <td><span class="txn-badge" [class.txn-inactive]="r.stockStatus === 'LOW'">{{ r.stockStatus || 'OK' }}</span></td>
                   </tr>
                 }
               </tbody>
@@ -212,6 +228,11 @@
               <thead>
                 <tr>
                   <th scope="col">Date</th>
+                  <th scope="col">Company</th>
+                  <th scope="col">Branch</th>
+                  <th scope="col">Warehouse</th>
+                  <th scope="col">Product</th>
+                  <th scope="col">Unit</th>
                   <th scope="col">Type</th>
                   <th scope="col">Reference</th>
                   <th scope="col" class="num">In</th>
@@ -224,6 +245,11 @@
                 @for (r of rows(); track r.stockTransactionId) {
                   <tr>
                     <td class="col-date">{{ r.transactionDate ? (r.transactionDate | slice: 0 : 10) : '—' }}</td>
+                    <td>{{ r.companyName || ('#' + r.companyId) }}</td>
+                    <td>{{ r.branchName || ('#' + r.branchId) }}</td>
+                    <td>{{ r.warehouseName || ('#' + r.warehouseId) }}</td>
+                    <td>{{ r.productName || r.productCode || ('#' + r.productId) }}</td>
+                    <td>{{ r.unitName || ('#' + r.unitId) }}</td>
                     <td class="col-type">
                       <span class="txn-badge" [class]="'txn-' + (r.transactionType?.toLowerCase() || 'unknown')">
                         {{ r.transactionType || '—' }}

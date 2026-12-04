@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
@@ -60,13 +60,15 @@ interface ProductWithPrice extends ProductDto {
   templateUrl: './price-master.html',
   styleUrl: './price-master.css',
 })
-export class PriceMasterPage implements OnInit {
+export class PriceMasterPage implements OnInit, OnDestroy {
   private readonly admin = inject(AdministrationService);
   private readonly billing = inject(BillingMasterService);
   private readonly stock = inject(StockService);
   private readonly org = inject(OrganizationService);
   private readonly toast = inject(ToastService);
   private readonly perm = inject(PermissionService);
+  private autoRefreshTimer?: ReturnType<typeof setInterval>;
+  private autoRefreshInFlight = false;
   protected readonly theme = inject(ThemeService);
 
   // ===================== Signals =====================
@@ -127,6 +129,76 @@ export class PriceMasterPage implements OnInit {
     }
 
     void this.loadInitialData();
+    if (typeof document !== 'undefined') {
+      this.autoRefreshTimer = setInterval(() => {
+        if (document.hidden || this.loading() || this.loadingProducts() || this.saving()
+          || this.editingPriceTypeIds().size > 0 || this.autoRefreshInFlight || !this.companyId) return;
+        this.autoRefreshInFlight = true;
+        void this.refreshFromServer().finally(() => { this.autoRefreshInFlight = false; });
+      }, 5_000);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.autoRefreshTimer) clearInterval(this.autoRefreshTimer);
+  }
+
+  private async refreshFromServer(): Promise<void> {
+    const companyId = this.companyId;
+    const priceListId = this.priceListId;
+    const source = this.productSource;
+    const branchId = this.branchId;
+    const warehouseId = this.warehouseId;
+    const search = this.searchProduct;
+    const categoryId = this.categoryId;
+    if (!companyId) return;
+    try {
+      const lists = await this.billing.priceLists.getPaged(1, 200, '');
+      if (companyId !== this.companyId) return;
+      this.priceLists.set((lists.items ?? []).filter(pl => pl.companyId === companyId));
+      if (!priceListId) return;
+      const [productPage, details] = await Promise.all([
+        source === 'direct'
+          ? this.admin.products.getPriceMasterDirectProducts(companyId, branchId, warehouseId, search || undefined, categoryId)
+          : this.stock.getPriceMasterPurchaseProducts(companyId, branchId, warehouseId, search || undefined, categoryId),
+        this.billing.priceLists.getDetails(priceListId),
+      ]);
+      if (companyId !== this.companyId || priceListId !== this.priceListId || source !== this.productSource
+        || branchId !== this.branchId || warehouseId !== this.warehouseId
+        || search !== this.searchProduct || categoryId !== this.categoryId
+        || this.editingPriceTypeIds().size > 0 || this.saving()) return;
+      const products = (productPage.items ?? []) as PriceMasterProductDto[];
+      const byProduct = new Map<number, PriceMasterRow>();
+      for (const product of products) {
+        byProduct.set(product.productId, {
+          productId: product.productId,
+          productCode: product.productCode,
+          productName: product.productName,
+          unitId: product.unitId ?? null,
+          unitName: product.unitName ?? '',
+          prices: {},
+          minimumQuantity: 1,
+          maximumQuantity: null,
+          isActive: product.isActive,
+          categoryId: product.categoryId ?? null,
+          categoryName: product.categoryName ?? null,
+        });
+      }
+      for (const detail of details ?? []) {
+        const row = byProduct.get(detail.productId);
+        if (!row) continue;
+        const priceTypeId = (detail as any).priceTypeId;
+        if (!priceTypeId) continue;
+        row.prices[priceTypeId] = detail.price;
+        row.minimumQuantity = detail.minimumQuantity ?? row.minimumQuantity;
+        row.maximumQuantity = detail.maximumQuantity ?? row.maximumQuantity;
+      }
+      this.products.set(products);
+      this.rows.set(Array.from(byProduct.values()));
+      this.applyProductFilters();
+    } catch {
+      // Keep the current list when a background refresh cannot reach the API.
+    }
   }
 
   // ===================== Data Loading =====================

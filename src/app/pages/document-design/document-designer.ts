@@ -15,6 +15,7 @@ import {
 } from '../../core/services/document-design.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PermissionService } from '../../core/services/permission.service';
+import { buildDefaultA4Sections } from './document-design';
 
 /* =====================================================================
    DOCUMENT DESIGNER (3-panel, same-page Design ⇄ Preview).
@@ -297,6 +298,24 @@ export class DocumentDesignerPage implements OnInit {
       elements: [],
     });
     this.markDirty();
+  }
+
+  protected applyCleanA4Layout(): void {
+    const current = this.design();
+    if (!this.canEdit() || !current) return;
+    if (!confirm('Replace this draft layout with the clean A4 invoice design? Save afterwards to keep it.')) return;
+
+    const variableIds = new Map(this.variables().map((v) => [(v.bindingPath ?? v.code).trim(), v.id]));
+    const componentIds = Object.fromEntries(this.components().map((c) => [c.code, c.id]));
+    const fontId = this.fonts()[0]?.id ?? 0;
+    this.design.set({
+      ...current,
+      sections: buildDefaultA4Sections(variableIds, fontId, componentIds),
+    });
+    this.clearSelection();
+    this.mode.set('design');
+    this.markDirty();
+    this.toast.info('Clean A4 layout applied', 'Save, then review the Preview and Publish.');
   }
 
   protected removeSection(section: DesignerSectionDto): void {

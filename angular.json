@@ -87,7 +87,8 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "proxyConfig": "proxy.conf.json"
+            "proxyConfig": "proxy.conf.json",
+            "allowedHosts": ["laptop-bor8ikb8.taildd0996.ts.net"]
           },
           "configurations": {
             "production": {

@@ -1,0 +1,36 @@
+<div class="audit-page">
+  <div class="page-header audit-heading">
+    <div>
+      <div class="eyebrow"><i-lucide name="shield-check" [size]="16"></i-lucide> Administration</div>
+      <h1>Login History</h1>
+      <div class="page-sub">Live sign-in activity from this tenant only.</div>
+    </div>
+    <div class="heading-actions">
+      <button class="btn secondary" type="button" (click)="load()" [disabled]="loading()"><i-lucide name="refresh-cw" [size]="15"></i-lucide> Refresh</button>
+      <button class="btn primary" type="button" (click)="exportCsv()" [disabled]="!data()?.items?.length"><i-lucide name="download" [size]="15"></i-lucide> Export shown rows</button>
+    </div>
+  </div>
+
+  <div class="stat-grid login-stat-grid">
+    <article class="stat-card accent-cyan"><span class="stat-icon"><i-lucide name="log-in" [size]="20"></i-lucide></span><div><span>Successful logins</span><strong>{{ data()?.successfulCount ?? '—' }}</strong><small>Selected date range</small></div></article>
+    <article class="stat-card accent-red"><span class="stat-icon"><i-lucide name="triangle-alert" [size]="20"></i-lucide></span><div><span>Failed logins</span><strong>{{ data()?.failedCount ?? '—' }}</strong><small>Selected date range</small></div></article>
+  </div>
+
+  <section class="card filters-card">
+    <div class="filter-grid login-filter-grid">
+      <label class="field"><span>Date range</span><select [ngModel]="days()" (ngModelChange)="changeDays($event)"><option [ngValue]="1">Last 24 hours</option><option [ngValue]="7">Last 7 days</option><option [ngValue]="30">Last 30 days</option></select></label>
+      <label class="field"><span>Result</span><select [ngModel]="status()" (ngModelChange)="changeStatus($event)"><option>All</option><option>Success</option><option>Failed</option></select></label>
+      <label class="field search-field"><span>Search logins</span><span class="search-box"><i-lucide name="search" [size]="16"></i-lucide><input [ngModel]="search()" (ngModelChange)="changeSearch($event)" placeholder="Username, name or IP" /></span></label>
+    </div>
+  </section>
+
+  @if (error()) { <div class="card audit-error" role="alert">{{ error() }}</div> }
+  <section class="card table-card">
+    <div class="table-title"><div><h2>Login activity</h2><p>{{ data()?.totalCount ?? 0 }} records · Times shown in your local timezone</p></div><span class="live-dot"><i-lucide name="radio" [size]="14"></i-lucide> Live tenant data</span></div>
+    <div class="table-wrap"><table class="btable session-table"><thead><tr><th>User</th><th>Login time</th><th>IP address</th><th>Browser</th><th>Device</th><th>Result</th><th>Details</th></tr></thead>
+      <tbody>@for (row of data()?.items ?? []; track row.id) {<tr><td><div class="user-cell"><span class="avatar">{{ initials(row) }}</span><strong>{{ row.username }}</strong></div></td><td>{{ row.occurredAtUtc | date:'medium' }}</td><td class="mono">{{ row.ipAddress || '—' }}</td><td>{{ browserLabel(row) }}</td><td>{{ deviceLabel(row) }}</td><td><span class="status" [class.online]="row.outcome === 'Success'" [class.failed]="row.outcome === 'Failed'">{{ row.outcome }}</span></td><td>{{ row.reason || '—' }}</td></tr>} @empty {<tr><td colspan="7" class="empty">{{ loading() ? 'Loading login history…' : 'No login activity matches the selected filters.' }}</td></tr>}</tbody>
+    </table></div>
+    <div class="audit-pagination"><button class="btn secondary" type="button" (click)="changePage(page() - 1)" [disabled]="page() <= 1 || loading()">Previous</button><span>Page {{ page() }} of {{ totalPages() }}</span><button class="btn secondary" type="button" (click)="changePage(page() + 1)" [disabled]="page() * 25 >= (data()?.totalCount ?? 0) || loading()">Next</button></div>
+  </section>
+
+</div>

@@ -10,16 +10,28 @@
       </div>
     </div>
     <div class="dash-head-actions">
-      @if (canSales()) {
-        <button class="btn btn-primary" type="button" (click)="go('/sales-entry')">
-          <lucide-icon name="plus" [size]="15"></lucide-icon>
-          New Sale
+      <div class="dash-head-buttons">
+        @if (canSales()) {
+          <button class="btn btn-primary" type="button" (click)="go('/sales-entry')">
+            <lucide-icon name="plus" [size]="15"></lucide-icon>
+            New Sale
+          </button>
+        }
+        <button class="btn dash-refresh" type="button" (click)="reload()" [disabled]="loading()">
+          <lucide-icon name="refresh-cw" [size]="14"></lucide-icon>
+          Refresh
         </button>
+      </div>
+      @if (moduleShortcuts().length) {
+        <nav class="dash-shortcuts" aria-label="Workspace shortcuts">
+          @for (module of moduleShortcuts(); track module.id) {
+            <button class="dash-shortcut" [attr.data-module]="module.id" type="button" (click)="go(module.route)">
+              <span class="dash-shortcut-icon"><lucide-icon [name]="module.icon" [size]="20"></lucide-icon></span>
+              <span>{{ module.label }}</span>
+            </button>
+          }
+        </nav>
       }
-      <button class="btn dash-refresh" type="button" (click)="reload()" [disabled]="loading()">
-        <lucide-icon name="refresh-cw" [size]="14"></lucide-icon>
-        Refresh
-      </button>
     </div>
   </div>
 

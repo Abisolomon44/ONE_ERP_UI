@@ -1,82 +1,39 @@
-<div class="page">
-  <header class="page-head">
-    <div>
-      <h1>Payment Methods</h1>
-      <p class="muted">Define payment methods (Cash, UPI, Card, Bank Transfer, Cheque, Credit).</p>
-    </div>
-    <button class="btn primary" (click)="openCreate()" [disabled]="!canManage()">
-      <lucide-icon name="plus"></lucide-icon> New
-    </button>
-  </header>
+<div class="page-header">
+  <div>
+    <div class="method-kicker"><i-lucide name="wallet-cards" [size]="14"></i-lucide> Masters &amp; Settings</div>
+    <h1>Payment Methods</h1>
+    <div class="page-sub">Define payment methods for cash, digital, bank and credit transactions.</div>
+  </div>
+  <div class="page-actions">
+    <base-search placeholder="Search payment methods..." [(value)]="search"></base-search>
+    <base-button *basePermission="'payment-methods.manage'" icon="plus" (click)="openCreate()">New Payment Method</base-button>
+  </div>
+</div>
 
-  @if (!canView()) {
-    <div class="empty">You do not have permission to view payment methods.</div>
-  } @else if (loading()) {
-    <div class="empty">Loading…</div>
-  } @else if (!rows().length) {
-    <div class="empty">No payment methods yet.</div>
-  } @else {
-    <table class="grid">
-      <thead>
+<div class="card method-card">
+  @if (!canView()) { <base-empty icon="shield-alert" title="Access denied" subtitle="You do not have permission to view payment methods."></base-empty> }
+  @else if (loading()) { <div class="flex method-loading"><span class="spinner spinner-lg" style="color: var(--accent)"></span></div> }
+  @else if (filtered().length === 0) { <base-empty icon="wallet-cards" title="No payment methods found" subtitle="Create a payment method or adjust your search."></base-empty> }
+  @else {
+    <div class="table-wrap"><table class="btable method-table"><thead><tr><th>Code</th><th>Payment Method</th><th>Category</th><th>Behavior</th><th>Display Order</th><th>Status</th><th style="width:125px"></th></tr></thead><tbody>
+      @for (r of filtered(); track r.paymentMethodId) {
         <tr>
-          <th>Code</th>
-          <th>Name</th>
-          <th>Category</th>
-          <th>Cash</th>
-          <th>Credit</th>
-          <th>Ref No</th>
-          <th>Active</th>
-          <th></th>
+          <td><span class="method-code">{{ r.code }}</span></td>
+          <td><div class="method-name"><span class="method-icon"><i-lucide name="wallet-cards" [size]="15"></i-lucide></span><strong>{{ r.name }}</strong></div></td>
+          <td><span class="method-category">{{ r.paymentCategory }}</span></td>
+          <td class="method-flags"><span [class.flag-on]="r.isCash">{{ r.isCash ? 'Cash' : '—' }}</span><span [class.flag-on]="r.isCredit">{{ r.isCredit ? 'Credit' : '—' }}</span><span [class.flag-on]="r.requiresReferenceNo">{{ r.requiresReferenceNo ? 'Ref. No.' : '—' }}</span></td>
+          <td class="text-muted">{{ r.displayOrder }}</td>
+          <td><base-pill [status]="r.isActive ? 'Active' : 'Inactive'" [label]="r.isActive ? 'Active' : 'Inactive'"></base-pill></td>
+          <td><div class="method-actions"><base-button *basePermission="'payment-method-details.view'" variant="secondary" size="sm" icon="list" [iconOnly]="true" label="View details" (click)="openDetails(r)"></base-button><base-button *basePermission="'payment-methods.manage'" variant="secondary" size="sm" icon="square-pen" [iconOnly]="true" label="Edit" (click)="openEdit(r)"></base-button><base-button *basePermission="'payment-methods.manage'" variant="danger" size="sm" icon="trash-2" [iconOnly]="true" label="Delete" (click)="remove(r)"></base-button></div></td>
         </tr>
-      </thead>
-      <tbody>
-        @for (r of rows(); track r.paymentMethodId) {
-          <tr>
-            <td>{{ r.code }}</td>
-            <td>{{ r.name }}</td>
-            <td>{{ r.paymentCategory }}</td>
-            <td>{{ r.isCash ? 'Yes' : '—' }}</td>
-            <td>{{ r.isCredit ? 'Yes' : '—' }}</td>
-            <td>{{ r.requiresReferenceNo ? 'Yes' : '—' }}</td>
-            <td>
-              @if (r.isActive) { <span class="badge ok">Active</span> }
-              @else { <span class="badge off">Inactive</span> }
-            </td>
-            <td class="row-actions">
-              <button class="icon" title="View Details" (click)="openDetails(r)" [disabled]="!canViewDetails()"><lucide-icon name="list"></lucide-icon></button>
-              <button class="icon" (click)="openEdit(r)" [disabled]="!canManage()"><lucide-icon name="pencil"></lucide-icon></button>
-              <button class="icon danger" (click)="remove(r)" [disabled]="!canManage()"><lucide-icon name="trash-2"></lucide-icon></button>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+      }
+    </tbody></table></div>
   }
 </div>
 
-@if (dialogOpen()) {
-  <div class="overlay" (click)="dialogOpen.set(false)">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <h2>{{ editing() ? 'Edit Payment Method' : 'New Payment Method' }}</h2>
-      <label><span>Code *</span><input [(ngModel)]="form().code" maxlength="30" required /></label>
-      <label><span>Name *</span><input [(ngModel)]="form().name" maxlength="100" required /></label>
-      <label><span>Category</span>
-        <select [(ngModel)]="form().paymentCategory" required>
-          <option value="CASH">CASH</option>
-          <option value="DIGITAL">DIGITAL</option>
-          <option value="BANK">BANK</option>
-          <option value="CREDIT">CREDIT</option>
-        </select>
-      </label>
-      <label class="check"><input type="checkbox" [(ngModel)]="form().isCash" /> Is Cash</label>
-      <label class="check"><input type="checkbox" [(ngModel)]="form().isCredit" /> Is Credit</label>
-      <label class="check"><input type="checkbox" [(ngModel)]="form().requiresReferenceNo" /> Requires Reference No</label>
-      <label><span>Display Order</span><input type="number" min="0" step="1" [(ngModel)]="form().displayOrder" /></label>
-      <label class="check"><input type="checkbox" [(ngModel)]="form().isActive" /> Active</label>
-      <div class="actions">
-        <button class="btn primary" (click)="save()">Save</button>
-        <button class="btn ghost" (click)="dialogOpen.set(false)">Cancel</button>
-      </div>
-    </div>
-  </div>
-}
+<base-dialog [open]="dialogOpen()" [title]="editing() ? 'Edit Payment Method' : 'Create Payment Method'" (closeRequest)="dialogOpen.set(false)">
+  <div class="grid grid-2 method-form-grid"><base-input label="Payment Method Code" icon="code" [(value)]="form.code" [hint]="'e.g. PAYMETH-001'"></base-input><base-input label="Payment Method Name" icon="wallet-cards" [(value)]="form.name" [hint]="'e.g. UPI'"></base-input></div>
+  <div class="grid grid-2 method-form-grid"><label class="select-field"><span>Payment Category</span><select [value]="form.paymentCategory()" (change)="form.paymentCategory.set($any($event.target).value)"><option value="CASH">CASH</option><option value="DIGITAL">DIGITAL</option><option value="BANK">BANK</option><option value="CREDIT">CREDIT</option></select></label><base-input label="Display Order" type="number" icon="list-ordered" [(value)]="form.displayOrder"></base-input></div>
+  <div class="method-checks"><label class="check-item"><input type="checkbox" [checked]="form.isCash()" (change)="form.isCash.set($any($event.target).checked)"/><span>Is Cash</span></label><label class="check-item"><input type="checkbox" [checked]="form.isCredit()" (change)="form.isCredit.set($any($event.target).checked)"/><span>Is Credit</span></label><label class="check-item"><input type="checkbox" [checked]="form.requiresReferenceNo()" (change)="form.requiresReferenceNo.set($any($event.target).checked)"/><span>Requires Reference No</span></label><label class="check-item"><input type="checkbox" [checked]="form.isActive()" (change)="form.isActive.set($any($event.target).checked)"/><span>Active</span></label></div>
+  <div class="dialog-inner-footer"><base-button variant="secondary" (click)="dialogOpen.set(false)">Cancel</base-button><base-button [disabled]="!form.code() || !form.name()" (click)="save()">{{ editing() ? 'Save Changes' : 'Create Payment Method' }}</base-button></div>
+</base-dialog>

@@ -21,10 +21,6 @@
         }
       </a>
 
-      <a class="nav-item" routerLink="/subscription-billing" title="Subscription & Billing" routerLinkActive="active" (click)="closeMobile()">
-        <i-lucide name="credit-card" [size]="18"></i-lucide>
-        @if (!collapsed()) { <span>Subscription & Billing</span> }
-      </a>
       @for (ws of workspaces(); track ws.workspace.id) {
         <a class="nav-item" [routerLink]="['/workspace', ws.workspace.id]" [attr.title]="ws.workspace.name" routerLinkActive="active" (click)="closeMobile()">
           <i-lucide [name]="ws.workspace.icon || 'layout-grid'" [size]="18"></i-lucide>
@@ -90,6 +86,14 @@
     </header>
 
     <main class="shell-main">
+      @if (routeBreadcrumb(); as breadcrumb) {
+        <nav class="shell-content-breadcrumb" aria-label="Screen breadcrumb">
+          @for (part of breadcrumb; track $index; let first = $first; let last = $last) {
+            @if (!first) { <span class="breadcrumb-separator">/</span> }
+            <span [class.breadcrumb-current]="last">{{ part }}</span>
+          }
+        </nav>
+      }
       <router-outlet></router-outlet>
     </main>
   </div>

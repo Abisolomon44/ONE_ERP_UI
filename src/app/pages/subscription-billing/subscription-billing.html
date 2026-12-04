@@ -1,8 +1,8 @@
-<section class="subscription-page">
+<section class="subscription-page" [class.embedded]="embedded()">
   <header class="subscription-header">
     <div class="heading-copy">
       <div class="eyebrow"><span class="eyebrow-dot"></span> WORKSPACE ACCOUNT</div>
-      <h1>Tenant Subscription</h1>
+      @if (!embedded()) { <h1>Tenant Subscription</h1> }
       <p>View your tenant, user limit, company limit, and subscription end date.</p>
     </div>
     <button class="refresh-button" type="button" (click)="load()" [disabled]="loading()">

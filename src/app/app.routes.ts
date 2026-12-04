@@ -110,6 +110,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/audit-logs/audit-logs').then((m) => m.AuditLogsPage),
       },
       {
+        path: 'login-session-audit',
+        title: 'Login & Session Audit',
+        loadComponent: () => import('./pages/login-session-audit/login-session-audit').then((m) => m.LoginSessionAuditPage),
+      },
+      {
         path: 'user-security',
         title: 'User Security',
         loadComponent: () => import('./pages/user-security/user-security').then((m) => m.UserSecurityPage),

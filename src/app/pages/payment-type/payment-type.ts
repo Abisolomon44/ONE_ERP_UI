@@ -1,6 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { SlicePipe } from '@angular/common';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import {
   PaymentTypeService,
@@ -10,11 +8,17 @@ import {
 } from '../../core/services/master_service';
 import { ToastService } from '../../core/services/toast.service';
 import { PermissionService } from '../../core/services/permission.service';
+import { BaseSearch } from '../../shared/base-controls';
+import { BaseButton } from '../../shared/base-button';
+import { BaseDialog } from '../../shared/base-feedback';
+import { BaseInput } from '../../shared/base-controls';
+import { BaseEmpty, BasePill } from '../../shared/base-data';
+import { BasePermission } from '../../shared/base-permission';
 
 @Component({
   selector: 'app-payment-type',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule],
+  imports: [LucideAngularModule, BaseSearch, BaseButton, BaseDialog, BaseInput, BaseEmpty, BasePill, BasePermission],
   templateUrl: './payment-type.html',
   styleUrl: './payment-type.css',
 })
@@ -29,7 +33,14 @@ export class PaymentTypePage implements OnInit {
   protected readonly rows = signal<PaymentTypeDto[]>([]);
   protected readonly dialogOpen = signal(false);
   protected readonly editing = signal<PaymentTypeDto | null>(null);
-  protected readonly form = signal({ code: '', name: '', displayOrder: 0, isActive: true });
+  protected readonly search = signal('');
+  protected readonly form = {
+    code: signal(''), name: signal(''), displayOrder: signal('0'), isActive: signal(true),
+  };
+  protected readonly filtered = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    return this.rows().filter((row) => !term || `${row.code} ${row.name}`.toLowerCase().includes(term));
+  });
 
   async ngOnInit(): Promise<void> {
     this.canView.set(this.perm.has('payment-types.view'));
@@ -50,19 +61,20 @@ export class PaymentTypePage implements OnInit {
 
   protected openCreate(): void {
     this.editing.set(null);
-    this.form.set({ code: '', name: '', displayOrder: 0, isActive: true });
+    this.form.code.set(''); this.form.name.set(''); this.form.displayOrder.set('0'); this.form.isActive.set(true);
     this.dialogOpen.set(true);
   }
 
   protected openEdit(r: PaymentTypeDto): void {
     this.editing.set(r);
-    this.form.set({ code: r.code, name: r.name, displayOrder: r.displayOrder, isActive: r.isActive });
+    this.form.code.set(r.code); this.form.name.set(r.name); this.form.displayOrder.set(String(r.displayOrder)); this.form.isActive.set(r.isActive);
     this.dialogOpen.set(true);
   }
 
   protected async save(): Promise<void> {
     try {
-      const f = this.form();
+      const displayOrder = Number(this.form.displayOrder());
+      const f = { code: this.form.code(), name: this.form.name(), displayOrder, isActive: this.form.isActive() };
       if (!f.code.trim() || f.code.trim().length > 30 || !f.name.trim() || f.name.trim().length > 100 ||
           !Number.isInteger(f.displayOrder) || f.displayOrder < 0) {
         this.toast.error('Enter a code (max 30), name (max 100), and a non-negative whole display order');

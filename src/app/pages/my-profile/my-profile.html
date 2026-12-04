@@ -12,16 +12,18 @@
         ></span>
         <div>
           <h1>My Profile</h1>
-          <p>Manage your personal information, account details and security.</p>
+          <p>Manage your profile, subscription and billing details.</p>
         </div>
       </div>
     </div>
+    @if (profileView() === 'details') {
     <base-button
       variant="outline"
       [disabled]="loading() || saving() || savingPassword()"
       (click)="loadProfile()"
       ><i-lucide name="refresh-cw" [size]="16" aria-hidden="true"></i-lucide> Refresh</base-button
     >
+    }
   </header>
 
   @if (loading() && !profileLoaded()) {
@@ -86,6 +88,16 @@
       </div>
     </section>
 
+    <nav class="profile-view-tabs" aria-label="My Profile sections">
+      <button type="button" [class.active]="profileView() === 'details'" [attr.aria-current]="profileView() === 'details' ? 'page' : null" (click)="profileView.set('details')">
+        <i-lucide name="user-round" [size]="17" aria-hidden="true"></i-lucide> Profile Details
+      </button>
+      <button type="button" [class.active]="profileView() === 'subscription'" [attr.aria-current]="profileView() === 'subscription' ? 'page' : null" (click)="profileView.set('subscription')">
+        <i-lucide name="credit-card" [size]="17" aria-hidden="true"></i-lucide> Subscription &amp; Billing
+      </button>
+    </nav>
+
+    @if (profileView() === 'details') {
     <div class="profile-grid">
       <section class="profile-card" aria-labelledby="personal-title">
         <div class="card-header">
@@ -538,5 +550,8 @@
         </div>
       }
     </section>
+    } @else {
+      <app-subscription-billing [embedded]="true" />
+    }
   }
 </div>

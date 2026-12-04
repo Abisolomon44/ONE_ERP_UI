@@ -51,6 +51,7 @@ export class AppShell {
   protected readonly workspaces = signal<WorkspaceNode[]>([]);
   protected readonly screenSearch = signal('');
   protected readonly screenSearchOpen = signal(false);
+  private readonly currentUrl = signal(this.router.url);
   protected readonly screenSearchResults = computed<ScreenSearchResult[]>(() => {
     const term = this.screenSearch().trim().toLowerCase();
     if (!term) return [];
@@ -84,7 +85,10 @@ export class AppShell {
     void this.loadWorkspaces();
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe((e) => this.applyRouteCollapse(e.urlAfterRedirects));
+      .subscribe((e) => {
+        this.currentUrl.set(e.urlAfterRedirects);
+        this.applyRouteCollapse(e.urlAfterRedirects);
+      });
     this.applyRouteCollapse(this.router.url);
   }
 
@@ -137,7 +141,7 @@ export class AppShell {
   });
 
   protected readonly pageTitle = computed(() => {
-    const url = this.router.url.split('?')[0];
+    const url = this.currentUrl().split('?')[0];
     const parts = url.split('/').filter(Boolean);
     const top = parts[0] ?? '';
     const map: Record<string, string> = {
@@ -155,6 +159,28 @@ export class AppShell {
       'business-master': 'Business Master',
     };
     return map[top] ?? 'ONE ERP';
+  });
+
+  protected readonly routeBreadcrumb = computed<string[] | null>(() => {
+    const path = this.currentUrl().split('?')[0].replace(/\/+$/, '') || '/';
+    const nav = this.nav.navigation();
+    if (!nav) return null;
+
+    for (const ws of nav.workspaces ?? []) {
+      for (const domain of ws.domains ?? []) {
+        for (const module of domain.modules ?? []) {
+          for (const sub of module.subModules ?? []) {
+            for (const screen of sub.screens ?? []) {
+              const route = (screen.routeUrl ?? '').split('?')[0].replace(/\/+$/, '') || '/';
+              if (route === path || (route.includes(':') && path.startsWith(route.split('/:')[0]))) {
+                return [ws.name, domain.name, module.name, sub.name, screen.name];
+              }
+            }
+          }
+        }
+      }
+    }
+    return null;
   });
 
   protected readonly initials = computed(() => {

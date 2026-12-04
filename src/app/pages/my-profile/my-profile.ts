@@ -10,17 +10,19 @@ import {
   usernameError,
 } from '../../core/validators/auth-validators';
 import { BaseButton } from '../../shared/base-button';
+import { SubscriptionBillingPage } from '../subscription-billing/subscription-billing';
 
 type Section = 'personal' | 'employee' | 'account' | 'company' | 'password';
 
 @Component({
   selector: 'app-my-profile',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule, BaseButton],
+  imports: [FormsModule, LucideAngularModule, BaseButton, SubscriptionBillingPage],
   templateUrl: './my-profile.html',
   styleUrl: './my-profile.css',
 })
 export class MyProfilePage {
+  protected readonly profileView = signal<'details' | 'subscription'>('details');
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);

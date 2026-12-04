@@ -152,6 +152,7 @@ export class SalesEntryPage implements OnInit {
   protected customerPhone = '';
   protected salesNo = '';
   protected invoiceDate = new Date().toISOString().slice(0, 10);
+  protected financialYearLabel = '—';
   protected sourceId: number | null = null;
   protected sourceCode = 'SALES';
   protected priceListId: number | null = null;
@@ -218,6 +219,7 @@ export class SalesEntryPage implements OnInit {
 
     if (this.canView()) {
       await this.refreshLookups();
+      await this.refreshFinancialYearLabel();
       await this.loadMasters();
       await this.loadList();
 
@@ -291,6 +293,7 @@ export class SalesEntryPage implements OnInit {
     this.tabs.update((tabs) => [...tabs, nextTab]);
     this.activeTabId.set(nextTab.saleTabId);
     this.applyTabState(nextTab);
+    await this.refreshFinancialYearLabel();
 
     try {
       const nextNumber = await this.svc.getNextNumber(this.companyId);
@@ -386,6 +389,7 @@ export class SalesEntryPage implements OnInit {
       : [this.newPaymentLine()];
     this.items.set(tab.items.length ? [...tab.items] : []);
     void this.loadPriceTypesForPriceList(this.priceListId);
+    void this.refreshFinancialYearLabel();
   }
 
   protected async newDoc(): Promise<void> {
@@ -394,6 +398,7 @@ export class SalesEntryPage implements OnInit {
     this.tabs.update((tabs) => [...tabs, nextTab]);
     this.activeTabId.set(nextTab.saleTabId);
     this.applyTabState(nextTab);
+    await this.refreshFinancialYearLabel();
 
     try {
       const nextNumber = await this.svc.getNextNumber(this.companyId);
@@ -528,6 +533,7 @@ export class SalesEntryPage implements OnInit {
     this.items.set([]);
 
     await this.refreshLookups(id);
+    await this.refreshFinancialYearLabel();
     this.branchId = this.lookups()?.branches?.[0]?.id ?? null;
     this.warehouseId = this.lookups()?.warehouses?.[0]?.id ?? null;
 
@@ -544,6 +550,29 @@ export class SalesEntryPage implements OnInit {
       'Company changed',
       'Items were cleared. Tax and price-list masters still follow your signed-in company.');
     this.markDirty();
+  }
+
+  protected async onInvoiceDateChange(value: string): Promise<void> {
+    this.invoiceDate = value;
+    this.markDirty();
+    await this.refreshFinancialYearLabel();
+  }
+
+  private async refreshFinancialYearLabel(): Promise<void> {
+    if (!this.companyId || !this.invoiceDate) {
+      this.financialYearLabel = '—';
+      return;
+    }
+    try {
+      const result = await this.pos.financialYears.getPaged({ companyId: this.companyId, page: 1, size: 200, search: '' });
+      const date = this.invoiceDate.slice(0, 10);
+      const fy: any = (result.items ?? []).find((x: any) =>
+        x.isActive !== false && x.isClosed !== true &&
+        String(x.startDate).slice(0, 10) <= date && String(x.endDate).slice(0, 10) >= date);
+      this.financialYearLabel = fy ? `${fy.code} (${String(fy.startDate).slice(0, 10)} – ${String(fy.endDate).slice(0, 10)})` : 'Not defined';
+    } catch {
+      this.financialYearLabel = 'Not loaded';
+    }
   }
 
   protected onBranchChange(id: number | null): void {
@@ -1498,6 +1527,16 @@ export class SalesEntryPage implements OnInit {
       this.toast.error('Warehouse is required');
       return 'warehouse';
     }
+    if (!this.priceListId) {
+      this.focusField('priceList');
+      this.toast.error('Price List is required');
+      return 'priceList';
+    }
+    if (!this.priceTypeId) {
+      this.focusField('priceType');
+      this.toast.error('Price Type is required after selecting a Price List');
+      return 'priceType';
+    }
     if (!this.items().length) {
       this.toast.error('Add at least one product');
       this.focusGrid();
@@ -1547,6 +1586,39 @@ export class SalesEntryPage implements OnInit {
     return null;
   }
 
+  /** Validate the invoice date against the tenant's active financial years
+   * before posting. The API remains authoritative, but this prevents the
+   * avoidable "No financial year is defined" exception after Save. */
+  private async validateFinancialYear(): Promise<boolean> {
+    if (!this.companyId || !this.invoiceDate) return true;
+    try {
+      const result = await this.pos.financialYears.getPaged({
+        companyId: this.companyId,
+        page: 1,
+        size: 200,
+        search: '',
+      });
+      const date = this.invoiceDate.slice(0, 10);
+      const match = (result.items ?? []).find((fy: any) =>
+        fy.isActive !== false && fy.isClosed !== true &&
+        String(fy.startDate).slice(0, 10) <= date &&
+        String(fy.endDate).slice(0, 10) >= date,
+      );
+      if (!match) {
+        this.focusField('saleDate');
+        this.toast.error(
+          'Financial year required',
+          `No active financial year covers ${this.invoiceDate}. Define one before raising sales.`,
+        );
+        return false;
+      }
+      return true;
+    } catch {
+      // Do not hide server-side validation if the lookup itself is unavailable.
+      return true;
+    }
+  }
+
   protected async save(): Promise<boolean> {
     if (this.saving) return false;
     if (!this.canManage()) return false;
@@ -1554,6 +1626,7 @@ export class SalesEntryPage implements OnInit {
     const tab = this.activeTab;
     if (!tab) return false;
     if (this.validate() !== null) return false;
+    if (!(await this.validateFinancialYear())) return false;
 
     this.saving = true;
     try {

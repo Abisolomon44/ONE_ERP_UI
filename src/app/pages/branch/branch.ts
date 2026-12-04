@@ -25,6 +25,7 @@ export class BranchPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly perms = inject(PermissionService);
   private defaultCompanyId = 0;
+  private defaultBranchTypeId: number | null = null;
 
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
@@ -69,7 +70,7 @@ export class BranchPage implements OnInit {
       { name: 'companyId', label: 'Company', type: 'dropdown', required: true, options: [] },
       { name: 'branchCode', label: 'Branch Code', type: 'text', required: true, maxLength: 20 },
       { name: 'branchName', label: 'Branch Name', type: 'text', required: true, maxLength: 200 },
-      { name: 'branchTypeId', label: 'Branch Type', type: 'dropdown', options: [] },
+      { name: 'branchTypeId', label: 'Branch Type', type: 'dropdown', required: true, options: [] },
       { name: 'parentBranchId', label: 'Parent Branch', type: 'dropdown', options: [] },
 
       { name: 'gstNumber', label: 'GST Number', type: 'text', maxLength: 15 },
@@ -267,6 +268,7 @@ export class BranchPage implements OnInit {
           'branchTypeId',
           (branchTypes ?? []).map((t: any) => ({ value: t.branchTypeId, label: t.name })),
         );
+        this.defaultBranchTypeId = branchTypes?.[0]?.branchTypeId ?? null;
         this.setOptions(
           'parentBranchId',
           (branchesRes ?? []).map((b: any) => ({ value: b.id, label: b.branchName })),
@@ -301,7 +303,7 @@ export class BranchPage implements OnInit {
       branchCode: nextCode,
       branchName: '',
       shortName: null,
-      branchTypeId: null,
+      branchTypeId: this.defaultBranchTypeId,
       parentBranchId: null,
       gstNumber: '',
       registrationNumber: '',

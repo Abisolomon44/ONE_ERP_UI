@@ -180,10 +180,66 @@
 .dash-date, .dash-live { display: inline-flex; align-items: center; gap: 7px; color: var(--text-3); font-size: 11.5px; font-weight: 600; }
 .dash-date lucide-icon { color: var(--accent); }
 .dash-live span { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px var(--success-soft); }
-.dash-head-actions { position: relative; z-index: 1; align-self: flex-start; gap: 9px; }
+.dash-head-actions { position: relative; z-index: 1; align-self: center; display: flex; flex-direction: column; align-items: flex-end; gap: 9px; margin-left: auto; min-width: 0; max-width: 100%; }
+.dash-head-buttons { display: flex; gap: 9px; }
 .dash-head-actions .btn { min-height: 38px; border-radius: 9px; }
 .dash-refresh { color: var(--text-2); background: var(--surface); border-color: var(--border); }
 .dash-refresh:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border-strong); }
+
+/* Simple module icons inside Workspace Overview. */
+.dash-shortcuts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.dash-shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  min-width: 65px;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: 600 11px var(--font-family);
+  cursor: pointer;
+  text-align: center;
+  transition: background var(--transition), transform var(--transition);
+}
+.dash-shortcut:hover {
+  background: var(--surface-2);
+  transform: translateY(-2px);
+}
+.dash-shortcut:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.dash-shortcut-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+.dash-shortcut[data-module='billing'] .dash-shortcut-icon { color: var(--success); background: var(--success-soft); }
+.dash-shortcut[data-module='purchase'] .dash-shortcut-icon { color: var(--accent); background: var(--accent-soft); }
+.dash-shortcut[data-module='inventory'] .dash-shortcut-icon { color: var(--info); background: var(--info-soft); }
+.dash-shortcut[data-module='pos'] .dash-shortcut-icon { color: var(--warning); background: var(--warning-soft); }
+.dash-shortcut[data-module='reports'] .dash-shortcut-icon { color: var(--accent); background: var(--accent-soft); }
+@media (prefers-reduced-motion: reduce) {
+  .dash-shortcut { transition: none; }
+}
+
+@media (max-width: 1250px) {
+  .dash-head { flex-direction: column; align-items: stretch; }
+  .dash-head-actions { width: 100%; margin-left: 0; align-items: flex-start; }
+}
 
 .dash-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 1px 2px -8px; }
 .dash-section-heading h2 { margin-top: 4px; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
@@ -228,7 +284,7 @@
   .dash { gap: 17px; padding: 0 0 24px; }
   .dash-head { min-height: 0; align-items: flex-start; padding: 21px 19px; border-radius: 14px; }
   .dash-head-actions { width: 100%; margin: 4px 0 0; }
-  .dash-head-actions .btn { flex: 1; }
+  .dash-head-actions .btn { flex: none; }
   .dash-head h1 { font-size: 24px; }
   .dash-head-meta { gap: 10px; }
   .dash-section-heading { align-items: flex-start; flex-direction: column; gap: 3px; margin-bottom: -5px; }

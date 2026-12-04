@@ -1,10 +1,12 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
   Component,
   EventEmitter,
   Input,
   Output,
   OnInit,
+  OnDestroy,
+  PLATFORM_ID,
   inject,
   signal
 } from '@angular/core';
@@ -128,10 +130,12 @@ export interface MasterConfig {
   templateUrl: './master-page.html',
   styleUrl: './master-page.css'
 })
-export class MasterPage implements OnInit {
+export class MasterPage implements OnInit, OnDestroy {
 
   public readonly perm = inject(PermissionService);
   private readonly toast = inject(ToastService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private autoRefreshTimer?: ReturnType<typeof setInterval>;
 
   //===========================
   // Inputs
@@ -312,6 +316,16 @@ export class MasterPage implements OnInit {
     if (this.config.tabs.length) {
       this.activeTab = this.config.tabs[0].name;
     }
+    if (isPlatformBrowser(this.platformId)) {
+      this.autoRefreshTimer = setInterval(() => {
+        if (document.hidden || this.loading || this.saving || this.showEntry || this.config.noAccess) return;
+        this.refreshClick.emit();
+      }, 5_000);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.autoRefreshTimer) clearInterval(this.autoRefreshTimer);
   }
   //===========================
   // Data-scope tagging

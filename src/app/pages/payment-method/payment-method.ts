@@ -1,5 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import {
@@ -10,11 +9,16 @@ import {
 } from '../../core/services/master_service';
 import { ToastService } from '../../core/services/toast.service';
 import { PermissionService } from '../../core/services/permission.service';
+import { BaseSearch, BaseInput } from '../../shared/base-controls';
+import { BaseButton } from '../../shared/base-button';
+import { BaseDialog } from '../../shared/base-feedback';
+import { BaseEmpty, BasePill } from '../../shared/base-data';
+import { BasePermission } from '../../shared/base-permission';
 
 @Component({
   selector: 'app-payment-method',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule],
+  imports: [LucideAngularModule, BaseSearch, BaseInput, BaseButton, BaseDialog, BaseEmpty, BasePill, BasePermission],
   templateUrl: './payment-method.html',
   styleUrl: './payment-method.css',
 })
@@ -31,15 +35,15 @@ export class PaymentMethodPage implements OnInit {
   protected readonly rows = signal<PaymentMethodDto[]>([]);
   protected readonly dialogOpen = signal(false);
   protected readonly editing = signal<PaymentMethodDto | null>(null);
-  protected readonly form = signal({
-    code: '',
-    name: '',
-    paymentCategory: 'CASH',
-    isCash: false,
-    isCredit: false,
-    requiresReferenceNo: false,
-    displayOrder: 0,
-    isActive: true,
+  protected readonly search = signal('');
+  protected readonly form = {
+    code: signal(''), name: signal(''), paymentCategory: signal('CASH'),
+    isCash: signal(false), isCredit: signal(false), requiresReferenceNo: signal(false),
+    displayOrder: signal('0'), isActive: signal(true),
+  };
+  protected readonly filtered = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    return this.rows().filter((row) => !term || `${row.code} ${row.name} ${row.paymentCategory}`.toLowerCase().includes(term));
   });
 
   async ngOnInit(): Promise<void> {
@@ -62,16 +66,9 @@ export class PaymentMethodPage implements OnInit {
 
   protected openCreate(): void {
     this.editing.set(null);
-    this.form.set({
-      code: '',
-      name: '',
-      paymentCategory: 'CASH',
-      isCash: false,
-      isCredit: false,
-      requiresReferenceNo: false,
-      displayOrder: 0,
-      isActive: true,
-    });
+    this.form.code.set(''); this.form.name.set(''); this.form.paymentCategory.set('CASH');
+    this.form.isCash.set(false); this.form.isCredit.set(false); this.form.requiresReferenceNo.set(false);
+    this.form.displayOrder.set('0'); this.form.isActive.set(true);
     this.dialogOpen.set(true);
   }
 
@@ -81,22 +78,19 @@ export class PaymentMethodPage implements OnInit {
 
   protected openEdit(r: PaymentMethodDto): void {
     this.editing.set(r);
-    this.form.set({
-      code: r.code,
-      name: r.name,
-      paymentCategory: r.paymentCategory,
-      isCash: r.isCash,
-      isCredit: r.isCredit,
-      requiresReferenceNo: r.requiresReferenceNo,
-      displayOrder: r.displayOrder,
-      isActive: r.isActive,
-    });
+    this.form.code.set(r.code); this.form.name.set(r.name); this.form.paymentCategory.set(r.paymentCategory);
+    this.form.isCash.set(r.isCash); this.form.isCredit.set(r.isCredit); this.form.requiresReferenceNo.set(r.requiresReferenceNo);
+    this.form.displayOrder.set(String(r.displayOrder)); this.form.isActive.set(r.isActive);
     this.dialogOpen.set(true);
   }
 
   protected async save(): Promise<void> {
     try {
-      const f = this.form();
+      const f = {
+        code: this.form.code(), name: this.form.name(), paymentCategory: this.form.paymentCategory(),
+        isCash: this.form.isCash(), isCredit: this.form.isCredit(), requiresReferenceNo: this.form.requiresReferenceNo(),
+        displayOrder: Number(this.form.displayOrder()), isActive: this.form.isActive(),
+      };
       if (!f.code.trim() || f.code.trim().length > 30 || !f.name.trim() || f.name.trim().length > 100 ||
           !f.paymentCategory.trim() || f.paymentCategory.trim().length > 50 ||
           !Number.isInteger(f.displayOrder) || f.displayOrder < 0) {

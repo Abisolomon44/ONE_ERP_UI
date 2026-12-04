@@ -1,5 +1,5 @@
 import { UpperCasePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
@@ -275,12 +275,16 @@ const MASTER_TABS: readonly MasterTabDef[] = [
   templateUrl: './document-master-page.component.html',
   styleUrl: './document-master-page.component.css',
 })
-export class DocumentMasterPageComponent implements OnInit {
+export class DocumentMasterPageComponent implements OnInit, OnDestroy {
   private readonly svc = inject(DocumentDesignService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly perm = inject(PermissionService);
+
+  private autoRefreshTimer?: ReturnType<typeof setInterval>;
+  private autoRefreshInFlight = false;
+  private requestId = 0;
 
   protected readonly masterTabs = MASTER_TABS;
   protected readonly kind = signal<DocumentMasterKind>('types');
@@ -351,25 +355,40 @@ export class DocumentMasterPageComponent implements OnInit {
       this.kind.set(initial);
       void this.load();
     }
+    if (typeof document !== 'undefined') {
+      this.autoRefreshTimer = setInterval(() => {
+        if (document.hidden || this.loading() || this.saving() || this.showEntry() || this.autoRefreshInFlight) return;
+        this.autoRefreshInFlight = true;
+        void this.load(true).finally(() => { this.autoRefreshInFlight = false; });
+      }, 5_000);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.autoRefreshTimer) clearInterval(this.autoRefreshTimer);
   }
 
   /* ==================================================================== */
   /* List                                                                 */
   /* ==================================================================== */
 
-  protected async load(): Promise<void> {
+  protected async load(silent = false): Promise<void> {
     const kind = this.kind();
-    this.loading.set(true);
+    const request = ++this.requestId;
+    if (!silent) this.loading.set(true);
     try {
       // includeInactive=true → one fetch drives search + All/Active/Inactive filter.
-      this.rows.set(await this.svc.master(kind, true));
+      const rows = await this.svc.master(kind, true);
+      if (request !== this.requestId || kind !== this.kind()) return;
+      this.rows.set(rows);
       if (this.config().needsPrinterTypes) {
-        this.printerTypes.set(await this.svc.printerTypes(true));
+        const printerTypes = await this.svc.printerTypes(true);
+        if (request === this.requestId && kind === this.kind()) this.printerTypes.set(printerTypes);
       }
     } catch (e) {
-      this.toast.error(`Failed to load ${this.labelLower()}`, apiErrorMessage(e));
+      if (!silent && request === this.requestId) this.toast.error(`Failed to load ${this.labelLower()}`, apiErrorMessage(e));
     } finally {
-      this.loading.set(false);
+      if (!silent && request === this.requestId) this.loading.set(false);
     }
   }
 

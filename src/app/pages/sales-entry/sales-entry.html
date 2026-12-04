@@ -148,14 +148,14 @@
             <span class="se-chip se-chip-doc">{{ salesNo || '—' }}</span>
           </div>
           <div class="se-field">
-            <span class="se-flabel">Price List</span>
+            <span class="se-flabel">Price List *</span>
             <select
               data-field="priceList"
               [ngModel]="priceListId"
               (ngModelChange)="onPriceListChange($event)"
               [disabled]="!canManage()"
             >
-              <option [ngValue]="null">— Default —</option>
+              <option [ngValue]="null">— Select Price List —</option>
               @for (p of priceLists(); track p.priceListId) {
                 <option [ngValue]="p.priceListId">{{ p.name }} ({{ p.code }})</option>
               }
@@ -167,10 +167,14 @@
         <div class="se-hcol">
           <div class="se-field">
             <span class="se-flabel">Sale Date *</span>
-            <input data-field="saleDate" type="date" [(ngModel)]="invoiceDate" (ngModelChange)="markDirty()" [disabled]="!canManage()" />
+            <input data-field="saleDate" type="date" [(ngModel)]="invoiceDate" (ngModelChange)="onInvoiceDateChange($event)" [disabled]="!canManage()" />
           </div>
           <div class="se-field">
-            <span class="se-flabel">Price Type</span>
+            <span class="se-flabel">Financial Year</span>
+            <span class="se-chip se-chip-doc">{{ financialYearLabel }}</span>
+          </div>
+          <div class="se-field">
+            <span class="se-flabel">Price Type *</span>
             <select
               data-field="priceType"
               [ngModel]="priceTypeId"

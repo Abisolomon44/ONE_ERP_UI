@@ -3,10 +3,11 @@ import { CanActivateChildFn, CanActivateFn, Router, UrlTree } from '@angular/rou
 import { NavigationStoreService } from './services/navigation-store.service';
 
 // Routes that are not backed by a screen permission (hub/report pages reachable
-// through the top bar or shared layouts), plus the dashboard which is always
-// visible to every signed-in user.
+// through the top bar or shared layouts), plus dashboard and My Profile which
+// are available to every signed-in user.
 const NON_SCREEN_ALLOWLIST = new Set([
   '/dashboard',
+  '/my-profile',
   '/company-setup',
   '/subscription-billing',
   '/access-denied',

@@ -18,6 +18,18 @@
   <div class="price-detail-layout">
     <!-- LEFT FILTER SIDEBAR -->
     <aside class="filter-sidebar" aria-label="Price List Configuration">
+      <div class="price-theme-toolbar">
+        <span>Appearance</span>
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          (click)="theme.toggleMode()"
+          [title]="theme.mode() === 'light' ? 'Switch to dark mode' : 'Switch to light mode'"
+          [attr.aria-label]="theme.mode() === 'light' ? 'Switch to dark mode' : 'Switch to light mode'">
+          <i-lucide [name]="theme.mode() === 'light' ? 'moon' : 'sun'" [size]="14"></i-lucide>
+          {{ theme.mode() === 'light' ? 'Dark' : 'Light' }}
+        </button>
+      </div>
       <div class="filter-sidebar-inner">
         <!-- SECTION A: GENERAL INFO -->
         <section class="filter-section">
@@ -77,9 +89,10 @@
                 class="input select-multi"
                 multiple
                 [(ngModel)]="userModel['priceTypeIds']"
-                (ngModelChange)="onFieldChange({name: 'priceTypeIds', value: $event})">
+                (ngModelChange)="onFieldChange({name: 'priceTypeIds', value: $event})"
+                (change)="onPriceTypeSelectionChange($event)">
                 @for (opt of config.fields[2]?.options; track opt.value) {
-                  <option [ngValue]="opt.value">{{ opt.label }}</option>
+                  <option [value]="opt.value">{{ opt.label }}</option>
                 }
               </select>
               <p class="field-hint">Hold Ctrl/Cmd to select multiple</p>

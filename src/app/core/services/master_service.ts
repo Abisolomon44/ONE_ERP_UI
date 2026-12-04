@@ -1766,6 +1766,14 @@ export interface StockDto {
   averageCost: number;
   lastPurchaseRate: number;
   updatedAt: string;
+  productCode?: string;
+  productName?: string;
+  branchName?: string;
+  warehouseName?: string;
+  unitName?: string;
+  reorderLevel?: number | null;
+  stockValue?: number;
+  stockStatus?: string;
 }
 
 export interface StockTransactionDto {
@@ -1784,6 +1792,14 @@ export interface StockTransactionDto {
   balanceQuantity: number;
   transactionDate: string;
   remarks?: string | null;
+  companyName?: string;
+  branchName?: string;
+  warehouseName?: string;
+  productCode?: string;
+  productName?: string;
+  unitName?: string;
+  createdByUserID?: number;
+  createdAt?: string;
 }
 
 // ============================================================

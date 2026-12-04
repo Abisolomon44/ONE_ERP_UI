@@ -1,8 +1,8 @@
 ﻿import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { LucideAngularModule } from 'lucide-angular';
-import { BaseEmpty, BasePill } from '../../shared/base-data';
+import { BaseEmpty } from '../../shared/base-data';
 import { BaseButton } from '../../shared/base-button';
 import { BaseDialog } from '../../shared/base-feedback';
 import { BaseInput } from '../../shared/base-controls';
@@ -21,7 +21,7 @@ interface PermissionToggle {
 @Component({
   selector: 'app-roles',
   standalone: true,
-  imports: [LucideAngularModule, BaseEmpty, BasePill, BaseButton, BaseDialog, BaseInput, BasePermission],
+  imports: [LucideAngularModule, BaseEmpty, BaseButton, BaseDialog, BaseInput, BasePermission],
   templateUrl: './roles.html',
   styleUrl: './roles.css',
 })
@@ -37,6 +37,10 @@ export class RolesPage {
   protected readonly dialogOpen = signal(false);
   protected readonly editing = signal<Role | null>(null);
   protected readonly selectedCodes = signal<string[]>([]);
+  protected readonly roleQuery = signal('');
+  protected readonly statusFilter = signal<'All' | 'Active' | 'Inactive'>('All');
+  protected readonly selectedRole = signal<Role | null>(null);
+  protected readonly permissionQuery = signal('');
 
   protected readonly form = {
     name: signal(''),
@@ -45,6 +49,38 @@ export class RolesPage {
   };
 
   protected readonly permissionGroups = signal<{ module: string; items: PermissionToggle[] }[]>([]);
+  protected readonly filteredRows = computed(() => {
+    const query = this.roleQuery().trim().toLowerCase();
+    const status = this.statusFilter();
+    return this.rows().filter((role) =>
+      (!query || `${role.name} ${role.code} ${role.description ?? ''}`.toLowerCase().includes(query)) &&
+      (status === 'All' || (status === 'Active' ? role.isActive : !role.isActive))
+    );
+  });
+  protected readonly selectedPermissions = computed(() => {
+    const role = this.selectedRole();
+    const query = this.permissionQuery().trim().toLowerCase();
+    return (role?.permissions ?? [])
+      .filter((permission) => !query || permission.toLowerCase().includes(query))
+      .sort((a, b) => this.comparePermission(a, b));
+  });
+
+  private readonly actionOrder = [
+    'view', 'create', 'edit', 'delete', 'manage', 'approve', 'cancel', 'post',
+    'clone', 'copy', 'download', 'email', 'export', 'import', 'print', 'reject',
+    'set-default', 'share', 'submit', 'upload',
+  ];
+
+  private comparePermission(a: string, b: string): number {
+    const aParts = a.toLowerCase().split('.');
+    const bParts = b.toLowerCase().split('.');
+    const aScreen = aParts.slice(0, -1).join('.');
+    const bScreen = bParts.slice(0, -1).join('.');
+    const screenOrder = aScreen.localeCompare(bScreen);
+    if (screenOrder !== 0) return screenOrder;
+    return (this.actionOrder.indexOf(aParts.at(-1) ?? '') + 1 || 999)
+      - (this.actionOrder.indexOf(bParts.at(-1) ?? '') + 1 || 999);
+  }
 
   constructor() {
     void this.load();
@@ -68,6 +104,11 @@ export class RolesPage {
     await this.ensurePermissions();
     this.setSelected(role.permissions);
     this.dialogOpen.set(true);
+  }
+
+  protected selectRole(role: Role): void {
+    this.selectedRole.set(role);
+    this.permissionQuery.set('');
   }
 
   protected togglePermission(code: string, event: Event): void {
@@ -147,6 +188,8 @@ export class RolesPage {
     try {
       const res = await firstValueFrom(this.http.get<Role[]>('/api/roles'));
       this.rows.set(res);
+      const currentId = this.selectedRole()?.roleId;
+      this.selectedRole.set(res.find((role) => role.roleId === currentId) ?? res[0] ?? null);
     } catch {
       this.toast.error('Failed to load roles');
     } finally {

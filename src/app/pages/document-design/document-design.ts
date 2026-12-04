@@ -826,7 +826,7 @@ export function buildDefaultA4Sections(
 
   const st = (over: Record<string, unknown> = {}) => ({
     fontId,
-    fontSize: 3.2,
+    fontSize: 3.5,
     fontWeight: null as string | null,
     textAlign: 'LEFT' as string | null,
     verticalAlign: null as string | null,
@@ -861,59 +861,58 @@ export function buildDefaultA4Sections(
   const sections: import('../../core/services/document-design.service').DesignerSectionDto[] = [
     {
       sectionCode: 'HEADER', sectionName: 'Header', displayOrder: 1,
-      x: 10, y: 10, width: 190, height: 30, isVisible: true,
+      x: 10, y: 10, width: 190, height: 34, isVisible: true,
       elements: [
-        el('LOGO', 'static', 'Company Logo', 0, 0, 40, 22),
-        el('COMPANY_NAME', 'variable', 'Company Name', 45, 0, 100, 10, {
+        el('LOGO', 'static', 'Company Logo', 0, 0, 27, 25),
+        el('COMPANY_NAME', 'variable', 'Company Name', 32, 0, 94, 10, {
           fields: [field('Company.Name')],
-          style: st({ fontSize: 5, fontWeight: 'bold' }),
+          style: st({ fontSize: 6.2, fontWeight: 'bold', textColor: '#102d49' }),
         }),
-        el('CUSTOM_TEXT', 'variable', 'Company Address / Contact / GSTIN', 45, 11, 110, 18, {
+        el('CUSTOM_TEXT', 'variable', 'Company Address / Contact / GSTIN', 32, 11, 94, 21, {
           fields: [field('Company.Address'), field('Company.Phone', 'Phone'), field('Company.GSTIN', 'GSTIN')],
-          style: st({ fontSize: 3 }),
+          style: st({ fontSize: 3.4 }),
         }),
-        el('CUSTOM_TEXT', 'static', 'TAX INVOICE', 145, 0, 45, 10, {
-          style: st({ fontSize: 5.5, fontWeight: 'bold', textAlign: 'RIGHT' }),
+        el('CUSTOM_TEXT', 'static', 'TAX INVOICE', 131, 0, 59, 11, {
+          style: st({ fontSize: 5.2, fontWeight: 'bold', textAlign: 'CENTER', textColor: '#ffffff', backgroundColor: '#102d49', paddingTop: 1.5 }),
         }),
       ],
     },
     {
       sectionCode: 'INVOICE_INFO', sectionName: 'Invoice Information', displayOrder: 2,
-      x: 10, y: 44, width: 190, height: 20, isVisible: true,
+      x: 10, y: 47, width: 190, height: 23, isVisible: true,
       elements: [
-        el('CUSTOMER', 'static', 'BILL TO', 0, 0, 60, 6, {
-          style: st({ fontSize: 3.4, fontWeight: 'bold' }),
+        el('CUSTOMER', 'static', 'BILL TO', 0, 0, 93, 7, {
+          style: st({ fontSize: 3.8, fontWeight: 'bold', textColor: '#ffffff', backgroundColor: '#102d49', paddingTop: 1, paddingLeft: 2 }),
         }),
-        el('INVOICE_INFO', 'variable', 'Invoice No / Date / Due Date', 100, 0, 90, 19, {
+        el('INVOICE_INFO', 'variable', 'Invoice No / Date', 100, 0, 90, 21, {
           fields: [
             field('Invoice.Number', 'Invoice No'),
             field('Invoice.Date', 'Invoice Date'),
-            field('Invoice.DueDate', 'Due Date'),
           ],
-          style: st({ fontSize: 3.2, textAlign: 'RIGHT' }),
+          style: st({ fontSize: 3.8, textAlign: 'RIGHT', borderTop: true, borderColor: '#0c887e', paddingTop: 2 }),
         }),
       ],
     },
     {
       sectionCode: 'BILL_TO', sectionName: 'Bill To / Customer', displayOrder: 3,
-      x: 10, y: 68, width: 190, height: 24, isVisible: true,
+      x: 10, y: 56, width: 93, height: 34, isVisible: true,
       elements: [
-        el('CUSTOMER', 'variable', 'Customer Info', 0, 0, 95, 23, {
+        el('CUSTOMER', 'variable', 'Customer Info', 2, 0, 89, 32, {
           fields: [
             field('Customer.Name'),
             field('Customer.Address'),
             field('Customer.GSTIN', 'GSTIN'),
             field('Customer.Phone', 'Contact'),
           ],
-          style: st({ fontSize: 3.2 }),
+          style: st({ fontSize: 3.6 }),
         }),
       ],
     },
     {
       sectionCode: 'ITEMS', sectionName: 'Items', displayOrder: 4,
-      x: 10, y: 96, width: 190, height: 80, isVisible: true,
+      x: 10, y: 97, width: 190, height: 75, isVisible: true,
       elements: [
-        el('ITEM_TABLE', 'item-column', 'Item Table', 0, 0, 190, 78, {
+        el('ITEM_TABLE', 'item-column', 'Item Table', 0, 0, 190, 73, {
           itemColumns: [
             col('SlNo', '#', 1, 10, 'CENTER'),
             col('ProductName', 'Product / Description', 2, 64, 'LEFT'),
@@ -925,15 +924,15 @@ export function buildDefaultA4Sections(
             col('TaxAmount', 'GST', 8, 16, 'RIGHT'),
             col('LineTotal', 'Amount', 9, 16, 'RIGHT'),
           ],
-          style: st({ fontSize: 3, borderBottom: true, borderColor: '#999999' }),
+          style: st({ fontSize: 3.3, borderBottom: true, borderColor: '#cbd5df' }),
         }),
       ],
     },
     {
       sectionCode: 'TAX_SUMMARY', sectionName: 'Tax Summary', displayOrder: 5,
-      x: 10, y: 180, width: 190, height: 24, isVisible: true,
+      x: 10, y: 177, width: 93, height: 30, isVisible: true,
       elements: [
-        el('TAX_SUMMARY', 'variable', 'Tax Rate Summary', 0, 0, 90, 23, {
+        el('TAX_SUMMARY', 'variable', 'Tax Rate Summary', 2, 0, 89, 29, {
           fields: [
             field('Invoice.TaxableAmount', 'Taxable Amount'),
             field('Invoice.CGST', 'CGST'),
@@ -941,84 +940,87 @@ export function buildDefaultA4Sections(
             field('Invoice.IGST', 'IGST'),
             field('Invoice.CESS', 'CESS'),
           ],
-          style: st({ fontSize: 3 }),
+          style: st({ fontSize: 3.3, borderTop: true, borderColor: '#0c887e', paddingTop: 1.5 }),
         }),
       ],
     },
     {
       sectionCode: 'TOTALS', sectionName: 'Totals', displayOrder: 6,
-      x: 10, y: 208, width: 190, height: 26, isVisible: true,
+      x: 107, y: 177, width: 93, height: 34, isVisible: true,
       elements: [
-        el('SUBTOTAL', 'variable', 'Gross / Discount / Taxable', 100, 0, 90, 15, {
+        el('SUBTOTAL', 'variable', 'Subtotal / Discount / Tax', 0, 0, 93, 19, {
           fields: [
             field('Invoice.SubTotal', 'Subtotal'),
             field('Invoice.Discount', 'Discount'),
             field('Invoice.Tax', 'Tax (GST)'),
           ],
-          style: st({ fontSize: 3.2 }),
+          style: st({ fontSize: 3.7, textAlign: 'RIGHT', borderTop: true, borderColor: '#cbd5df', paddingTop: 1 }),
         }),
-        el('TOTAL', 'variable', 'Grand Total', 100, 16, 90, 9, {
+        el('TOTAL', 'variable', 'Grand Total', 0, 21, 93, 11, {
           fields: [field('Invoice.GrandTotal', 'GRAND TOTAL')],
-          style: st({ fontSize: 4.2, fontWeight: 'bold', borderTop: true }),
+          style: st({ fontSize: 4.6, fontWeight: 'bold', textAlign: 'RIGHT', textColor: '#ffffff', backgroundColor: '#0c887e', paddingTop: 2, paddingRight: 2 }),
         }),
       ],
     },
     {
       sectionCode: 'PAYMENT', sectionName: 'Payment', displayOrder: 7,
-      x: 10, y: 238, width: 190, height: 14, isVisible: true,
+      x: 10, y: 225, width: 93, height: 27, isVisible: true,
       elements: [
-        el('PAYMENT', 'variable', 'Payment Details', 0, 0, 120, 13, {
+        el('CUSTOM_TEXT', 'static', 'PAYMENT DETAILS', 0, 0, 93, 7, {
+          style: st({ fontSize: 3.6, fontWeight: 'bold', textColor: '#ffffff', backgroundColor: '#102d49', paddingTop: 1, paddingLeft: 2 }),
+        }),
+        el('PAYMENT', 'variable', 'Payment Details', 2, 9, 89, 17, {
           fields: [
             field('Payment.Method', 'Payment Mode'),
             field('Invoice.PaidAmount', 'Amount Paid'),
             field('Invoice.BalanceAmount', 'Balance'),
           ],
-          style: st({ fontSize: 3 }),
+          style: st({ fontSize: 3.5 }),
         }),
       ],
     },
     {
       sectionCode: 'AMOUNT_IN_WORDS', sectionName: 'Amount in Words', displayOrder: 8,
-      x: 10, y: 256, width: 190, height: 10, isVisible: true,
+      x: 10, y: 213, width: 190, height: 9, isVisible: true,
       elements: [
-        el('CUSTOM_TEXT', 'static', 'Amount in Words', 0, 0, 190, 9, {
-          style: st({ fontSize: 2.8, fontStyle: 'italic' }),
+        el('CUSTOM_TEXT', 'static', 'Amount in Words', 0, 0, 190, 8, {
+          style: st({ fontSize: 3.3, fontWeight: 'bold', textColor: '#102d49', backgroundColor: '#e9f6f4', paddingTop: 1, paddingLeft: 2 }),
         }),
       ],
     },
     {
       sectionCode: 'BANK_DETAILS', sectionName: 'Bank Details', displayOrder: 9,
-      x: 10, y: 268, width: 190, height: 10, isVisible: true,
+      x: 107, y: 225, width: 93, height: 27, isVisible: true,
       elements: [
-        el('BANK_DETAILS', 'static', 'Bank Details', 0, 0, 190, 9, {
-          style: st({ fontSize: 2.8 }),
+        el('BANK_DETAILS', 'static', 'BANK DETAILS', 0, 0, 93, 7, {
+          style: st({ fontSize: 3.6, fontWeight: 'bold', textColor: '#ffffff', backgroundColor: '#102d49', paddingTop: 1, paddingLeft: 2 }),
         }),
       ],
     },
     {
       sectionCode: 'TERMS', sectionName: 'Terms & Conditions', displayOrder: 10,
-      x: 10, y: 280, width: 110, height: 9, isVisible: true,
+      x: 10, y: 260, width: 110, height: 26, isVisible: true,
       elements: [
-        el('TERMS', 'static', 'Terms & Conditions', 0, 0, 108, 8, {
-          style: st({ fontSize: 2.5 }),
+        el('TERMS', 'static', 'TERMS & CONDITIONS', 0, 0, 108, 7, {
+          style: st({ fontSize: 3.4, fontWeight: 'bold', textColor: '#ffffff', backgroundColor: '#102d49', paddingTop: 1, paddingLeft: 2 }),
         }),
       ],
     },
     {
       sectionCode: 'SIGNATURE', sectionName: 'Authorized Signature', displayOrder: 11,
-      x: 125, y: 280, width: 75, height: 9, isVisible: true,
+      x: 125, y: 260, width: 75, height: 26, isVisible: true,
       elements: [
-        el('SIGNATURE', 'static', 'Authorized Signatory', 0, 0, 75, 8, {
-          style: st({ fontSize: 3, textAlign: 'RIGHT' }),
+        el('SIGNATURE', 'static', 'Authorized Signatory', 0, 18, 75, 8, {
+          style: st({ fontSize: 3.5, textAlign: 'RIGHT', borderTop: true, borderColor: '#102d49', paddingTop: 1 }),
         }),
       ],
     },
     {
       sectionCode: 'FOOTER', sectionName: 'Footer', displayOrder: 12,
-      x: 10, y: 291, width: 190, height: 6, isVisible: true,
+      x: 10, y: 290, width: 190, height: 6, isVisible: true,
       elements: [
         el('FOOTER', 'static', 'Thank You For Your Business', 0, 0, 190, 5, {
-          style: st({ fontSize: 2.8, textAlign: 'CENTER' }),
+          style: st({ fontSize: 3, textAlign: 'CENTER', textColor: '#102d49' }),
         }),
       ],
     },

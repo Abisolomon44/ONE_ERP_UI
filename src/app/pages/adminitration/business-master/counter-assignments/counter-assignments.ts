@@ -38,7 +38,7 @@ export class CounterAssignmentsPage implements OnInit {
     description: 'Manage operator assignments to store counters',
     icon: 'Users',
     api: '/api/counter-assignments',
-    permissionName: 'CounterAssignments',
+    permissionName: 'counter-assignments',
     createLabel: 'New Assignment',
 
     allowCreate: true,

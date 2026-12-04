@@ -9,6 +9,28 @@
   --sb-transition: var(--transition, 160ms ease);
 }
 
+.shell-content-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  margin: -4px 0 10px;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
+
+.shell-content-breadcrumb .breadcrumb-separator {
+  color: var(--text-3);
+  flex: 0 0 auto;
+}
+
+.shell-content-breadcrumb .breadcrumb-current {
+  color: var(--accent);
+}
+
 /* ---------- Backdrop (mobile drawer) ---------- */
 .sidebar-backdrop {
   position: fixed;

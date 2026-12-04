@@ -7,23 +7,16 @@
         <i-lucide [name]="workspace.icon" [size]="30"></i-lucide>
       </div>
       <div>
-        <h2>{{ workspace.title }}</h2>
+        <nav class="workspace-breadcrumb" aria-label="Workspace breadcrumb">
+          <a routerLink="/dashboard">Dashboard</a>
+          <span>/</span>
+          <span>{{ displayTitle() }}</span>
+        </nav>
+        <h2>{{ displayTitle() }}</h2>
         <p>{{ workspace.description }}</p>
       </div>
     </div>
 
-    <div class="workspace-header-actions">
-      <div class="search-box">
-        <i-lucide name="Search" [size]="15" class="input-prefix"></i-lucide>
-        <input class="input search-input has-prefix" placeholder="Search..." />
-      </div>
-      <button class="icon-btn" type="button">
-        <i-lucide name="Bell" [size]="17"></i-lucide>
-      </button>
-      <button class="icon-btn" type="button">
-        <i-lucide name="CircleUserRound" [size]="17"></i-lucide>
-      </button>
-    </div>
   </div>
 
   @if (workspace.quickActions.length) {
@@ -60,31 +53,31 @@
   }
 
   @if (workspace.domains?.length) {
-    <!-- Domain Groups -->
-    <div class="domain-groups">
+    <!-- Selected workspace screens only: compact shortcut navigation. -->
+    <div class="accordion-groups">
       @for (domain of workspace.domains; track domain.id) {
-        <div class="card domain-group">
-          <div class="domain-group-header">
-            <i-lucide [name]="domain.icon || 'layers'" [size]="18"></i-lucide>
-            <span>{{ domain.title }}</span>
+        <section class="accordion-section">
+          <div class="accordion-content">
+            @for (module of domain.modules; track module.id) {
+              <div class="accordion-module">
+                <div class="accordion-module-name">{{ module.title }}</div>
+                @for (sub of module.subModules; track sub.id) {
+                  <div class="accordion-submodule">
+                    <div class="accordion-submodule-name">{{ sub.title }}</div>
+                    @for (screen of sub.screens; track screen.id) {
+                      <a class="accordion-screen-link" [routerLink]="screenUrl(screen.route)" (click)="onScreenClick(screen)">
+                        <span class="shortcut-row-label">
+                          <span>{{ screen.title }}</span>
+                        </span>
+                        <i-lucide name="chevron-right" [size]="14"></i-lucide>
+                      </a>
+                    }
+                  </div>
+                }
+              </div>
+            }
           </div>
-          @for (module of domain.modules; track module.id) {
-            <div class="domain-module">
-              <div class="domain-module-name">{{ module.title }}</div>
-              @for (sub of module.subModules; track sub.id) {
-                <div class="domain-submodule">
-                  <div class="domain-submodule-name">{{ sub.title }}</div>
-                  @for (screen of sub.screens; track screen.id) {
-                    <a class="domain-screen-link" [routerLink]="screenUrl(screen.route)" (click)="onScreenClick(screen)">
-                      <span>{{ screen.title }}</span>
-                      <i-lucide name="ChevronRight" [size]="14"></i-lucide>
-                    </a>
-                  }
-                </div>
-              }
-            </div>
-          }
-        </div>
+        </section>
       }
     </div>
   }

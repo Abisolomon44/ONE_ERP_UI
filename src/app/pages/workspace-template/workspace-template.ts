@@ -44,4 +44,9 @@ export class WorkspaceTemplate {
     console.log('[workspace] quick action clicked:', { title: action.title, route: action.route });
   }
 
+  protected displayTitle(): string {
+    const title = (this.workspace?.title || '').trim();
+    return title.toUpperCase().startsWith('ONE ') ? title : `ONE ${title.toUpperCase()}`;
+  }
+
 }

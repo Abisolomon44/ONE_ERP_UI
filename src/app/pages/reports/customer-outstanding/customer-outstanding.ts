@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DecimalPipe, SlicePipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { SalesReportService, SalesReportResultDto } from '../../../core/services/sales-report.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -8,7 +8,7 @@ import { ToastService } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-customer-outstanding-report',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, SlicePipe],
+  imports: [FormsModule, DecimalPipe],
   templateUrl: './customer-outstanding.html',
   styleUrls: ['./customer-outstanding.css', '../report-shared.css'],
 })

@@ -15,40 +15,41 @@
 } @else if (rows().length === 0) {
   <div class="card"><base-empty icon="shield" title="No roles found" subtitle="Create a role to get started."></base-empty></div>
 } @else {
-  <div class="grid grid-2" style="align-items: stretch; gap: 20px">
-    @for (role of rows(); track role.roleId) {
-      <div class="card">
-        <div class="card-header">
-          <span class="avatar" style="background: var(--accent-soft); color: var(--accent)"><i-lucide name="shield" [size]="17"></i-lucide></span>
-          <div style="flex:1">
-            <div style="display:flex; align-items:center; gap:8px">
-              <h3>{{ role.name }}</h3>
-              @if (role.isSystem) { <span class="badge badge-accent">system</span> }
-            </div>
-            <div class="card-sub">{{ role.code }}</div>
-          </div>
-          <base-pill [status]="role.isActive ? 'Active' : 'Inactive'" [label]="role.isActive ? 'Active' : 'Inactive'"></base-pill>
+  <div class="roles-layout">
+    <section class="card role-list-panel">
+      <div class="role-list-toolbar">
+        <div class="role-list-title"><strong>Roles</strong><span>{{ filteredRows().length }} roles</span></div>
+        <div class="role-filter-row">
+          <label class="role-search"><i-lucide name="search" [size]="15"></i-lucide><input placeholder="Search roles..." [value]="roleQuery()" (input)="roleQuery.set($any($event.target).value)" /></label>
+          <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)"><option>All</option><option>Active</option><option>Inactive</option></select>
         </div>
-        <div class="card-body">
-          <p style="margin:0 0 12px; color: var(--text-2); font-size:13.5px">{{ role.description || 'No description' }}</p>
-          <div class="perm-grid">
-            @for (perm of role.permissions; track perm) {
-              <span class="perm-chip">{{ perm }}</span>
-            }
-            @if (role.permissions.length === 0) {
-              <span class="text-muted" style="font-size:13px">No permissions assigned.</span>
-            }
-          </div>
-        </div>
-        @if (perms.has('roles.manage')) {
-          <div class="card-footer" style="display:flex; justify-content:flex-end; gap:8px">
-            <base-button variant="secondary" size="sm" icon="square-pen" label="Edit" (click)="openEdit(role)"></base-button>
-            @if (!role.isSystem) {
-              <base-button variant="danger" size="sm" icon="trash-2" label="Delete" (click)="remove(role)"></base-button>
-            }
-          </div>
-        }
       </div>
+      <div class="role-list-scroll">
+        @for (role of filteredRows(); track role.roleId) {
+          <button type="button" class="role-list-item" [class.selected]="selectedRole()?.roleId === role.roleId" (click)="selectRole(role)">
+            <span class="role-list-icon"><i-lucide name="shield" [size]="16"></i-lucide></span>
+            <span class="role-list-meta"><strong>{{ role.name }}</strong><small>{{ role.code }} · {{ role.permissions.length }} permissions</small></span>
+            <span class="role-status" [class.inactive]="!role.isActive"><i-lucide name="circle" [size]="8"></i-lucide>{{ role.isActive ? 'Active' : 'Inactive' }}</span>
+          </button>
+        } @empty { <div class="role-empty">No matching roles.</div> }
+      </div>
+    </section>
+
+    @if (selectedRole(); as role) {
+      <section class="card role-permission-panel">
+        <div class="permission-panel-header">
+          <div><span class="eyebrow">Selected role</span><h2>{{ role.name }}</h2><p>{{ role.description || 'No description' }}</p></div>
+          <div class="permission-panel-actions">
+            <span class="permission-count">{{ role.permissions.length }} permissions</span>
+            @if (perms.has('roles.manage')) { <base-button variant="secondary" size="sm" icon="square-pen" label="Edit" (click)="openEdit(role)"></base-button> }
+          </div>
+        </div>
+        <div class="permission-filter"><i-lucide name="search" [size]="15"></i-lucide><input placeholder="Filter selected permissions..." [value]="permissionQuery()" (input)="permissionQuery.set($any($event.target).value)" /></div>
+        <div class="permission-list">
+          @for (permission of selectedPermissions(); track permission) { <span class="permission-chip"><i-lucide name="check" [size]="12"></i-lucide>{{ permission }}</span> }
+          @if (selectedPermissions().length === 0) { <span class="text-muted">No matching permissions.</span> }
+        </div>
+      </section>
     }
   </div>
 }

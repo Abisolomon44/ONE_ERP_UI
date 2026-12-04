@@ -140,7 +140,7 @@ export class AdministrationWorkspace {
         description: 'Manage Permissions',
         icon: 'KeyRound',
         count: 250,
-        route: '/permissions',
+        route: '/enterprise-permissions',
         color: 'danger'
       }
     ],

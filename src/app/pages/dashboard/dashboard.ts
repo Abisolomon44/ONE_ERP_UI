@@ -27,6 +27,14 @@ interface QuickAction {
   permission?: string;
 }
 
+interface ModuleShortcut {
+  id: string;
+  label: string;
+  icon: string;
+  route: string;
+  permission: string;
+}
+
 interface AccessItem {
   code: string;
   name: string;
@@ -45,6 +53,14 @@ const BILLING_ACTIONS: QuickAction[] = [
   { route: '/products', label: 'Product', icon: 'package' },
   { route: '/payment-entry', label: 'Payment', icon: 'wallet', permission: 'payments.view' },
   { route: '/reports', label: 'Reports', icon: 'chart-no-axes-column' },
+];
+
+const MODULE_SHORTCUTS: ModuleShortcut[] = [
+  { id: 'billing', label: 'Billing', icon: 'receipt-text', route: '/sales', permission: 'sales.view' },
+  { id: 'purchase', label: 'Purchase', icon: 'package-plus', route: '/purchase', permission: 'purchases.view' },
+  { id: 'inventory', label: 'Inventory', icon: 'boxes', route: '/inventory', permission: 'stock.view' },
+  { id: 'pos', label: 'POS', icon: 'scan-line', route: '/pos', permission: 'sales.pos.view' },
+  { id: 'reports', label: 'Reports', icon: 'chart-no-axes-column', route: '/reports', permission: 'reports.view' },
 ];
 
 /** Admin actions (unchanged first-release admin panel). */
@@ -113,6 +129,10 @@ export class DashboardPage {
 
   protected readonly canSales = computed(() => this.perms.has('sales.view'));
   protected readonly canStock = computed(() => this.perms.has('stock.view'));
+
+  protected readonly moduleShortcuts = computed(() =>
+    MODULE_SHORTCUTS.filter((module) => this.perms.has(module.permission)),
+  );
 
   protected readonly billingActions = computed(() =>
     BILLING_ACTIONS.filter((a) => !a.permission || this.perms.has(a.permission)),
