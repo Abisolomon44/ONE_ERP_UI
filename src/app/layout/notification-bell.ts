@@ -22,7 +22,7 @@ export class NotificationBell implements OnDestroy {
 
   private readonly pollHandle = setInterval(() => {
     if (this.perms.has('notifications.view')) void this.service.refreshUnread();
-  }, 60_000);
+  }, 5_000);
 
   protected readonly open = signal(false);
   protected readonly loading = signal(false);

@@ -28,6 +28,7 @@ export class CompanyPage implements OnInit {
   protected readonly showEntry = signal(false);
   protected readonly companies = signal<CompanyDto[]>([]);
   protected readonly editing = signal<CompanyDto | null>(null);
+  private companyLimitReached = false;
 
   protected userModel: Record<string, any> = {};
 
@@ -262,6 +263,7 @@ export class CompanyPage implements OnInit {
     console.log('[CompanyPage] raw response:', res);
     console.log('[CompanyPage] items:', res?.items);
     this.companies.set(res.items ?? []);
+    await this.refreshCompanyLimit();
   } catch (err) {
     console.error('[CompanyPage] load failed:', err);
   } finally {
@@ -307,7 +309,29 @@ export class CompanyPage implements OnInit {
   // MasterPage event handlers
   //===========================
 
+  private async refreshCompanyLimit(): Promise<boolean> {
+    try {
+      const response: any = await firstValueFrom(this.http.get('/api/dashboard'));
+      const data = response?.data ?? response;
+      const maxCompanies = Number(data?.maxCompanies ?? 0);
+      const totalCompanies = Number(data?.totalCompanies ?? 0);
+      this.companyLimitReached = maxCompanies > 0 && totalCompanies >= maxCompanies;
+      this.config = { ...this.config, allowCreate: !this.companyLimitReached };
+      return !this.companyLimitReached;
+    } catch {
+      // Keep the create action available if the quota endpoint is temporarily unavailable;
+      // the API remains the authoritative enforcement point.
+      this.companyLimitReached = false;
+      this.config = { ...this.config, allowCreate: true };
+      return true;
+    }
+  }
+
   protected async createCompany(): Promise<void> {
+    if (!(await this.refreshCompanyLimit())) {
+      this.toast.error('Company limit reached for this tenant. Upgrade the plan or contact the platform administrator.');
+      return;
+    }
     this.editing.set(null);
     let nextCode = '';
     try {

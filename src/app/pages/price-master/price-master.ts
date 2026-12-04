@@ -348,7 +348,7 @@ export class PriceMasterPage implements OnInit {
       const allProducts = [];
       for (const id of productIds) {
         try {
-          const product = await this.admin.products.getById(id);
+          const product = await this.admin.products.getById(id, this.companyId);
           if (product) allProducts.push(product);
         } catch {
           // Skip failed

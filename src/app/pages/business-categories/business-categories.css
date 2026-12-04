@@ -1,0 +1,1 @@
+.name-cell{display:flex;align-items:center;gap:10px}.avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--accent-soft);color:var(--accent)}.actions{display:flex;gap:6px;align-items:center;white-space:nowrap}

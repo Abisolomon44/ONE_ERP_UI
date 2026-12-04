@@ -1,316 +1,542 @@
-<div class="page my-profile-page">
-  <div class="page-header">
-    <div class="page-title">
-      <span class="page-icon"><i-lucide name="user" [size]="22"></i-lucide></span>
-      <div>
-        <h1>My Profile</h1>
-        <div class="page-sub">View and manage your personal account details, photo and password.</div>
+<div class="my-profile-page">
+  <header class="profile-page-header">
+    <div>
+      <div class="profile-breadcrumb">
+        <span>Workspace</span
+        ><i-lucide name="chevron-right" [size]="14" aria-hidden="true"></i-lucide
+        ><span aria-current="page">My Profile</span>
       </div>
-    </div>
-    <div class="page-actions">
-      @if (!loading()) {
-        <base-button variant="outline" (click)="loadProfile()">
-          <i-lucide name="refresh-cw" [size]="16"></i-lucide>
-          Refresh
-        </base-button>
-      }
-    </div>
-  </div>
-
-  <div class="profile-grid">
-    <!-- ---------------------------------------------------------------- -->
-    <!-- 1. PERSONAL INFORMATION                                          -->
-    <!-- ---------------------------------------------------------------- -->
-    <div class="profile-card">
-      <div class="card-header">
-        <span class="card-title">Personal Information</span>
-        @if (!editingPersonal()) {
-          <base-button variant="ghost" size="sm" [disabled]="loading()" (click)="startEdit()">
-            Edit
-          </base-button>
-        } @else {
-          <base-button variant="primary" size="sm" [disabled]="saving() || !canSave()" (click)="savePersonal()">
-            <span class="spinner-wrap"><span class="spinner" [style.width.px]="14" [style.height.px]="14"></span></span>
-            Save
-          </base-button>
-          <base-button variant="ghost" size="sm" [disabled]="loading()" (click)="cancelPersonal()">Cancel</base-button>
-        }
-      </div>
-
-      <div class="photo-section">
-        @if (!editingPersonal()) {
-          <div class="photo-card">
-            @if (photoUrl()) {
-              <img [src]="photoUrl()" alt="Profile photo" />
-            } @else {
-              <div class="initials">{{ fullName().slice(0, 2).toUpperCase() || 'U' }}</div>
-            }
-            <div class="photo-actions">
-              <span class="photo-label">Profile Photo</span>
-              <base-button variant="ghost" size="sm" (click)="startEdit()">
-                <i-lucide name="camera" [size]="14"></i-lucide>
-                Change Photo
-              </base-button>
-            </div>
-          </div>
-        } @else {
-          <div class="photo-card">
-            @if (photoPreview()) {
-              <img [src]="photoPreview()" alt="Preview" class="preview" />
-            } @else if (photoUrl()) {
-              <img [src]="photoUrl()" alt="Current photo" class="preview" />
-            } @else {
-              <div class="initials">{{ fullName().slice(0, 2).toUpperCase() || 'U' }}</div>
-            }
-            <div class="photo-actions photo-actions-edit">
-              <span class="photo-label">Current Photo</span>
-              <input type="file" accept="image/*" (change)="onPhotoSelected($event)" />
-            </div>
-          </div>
-        }
-      </div>
-
-      <div class="field-row">
-        <div class="field">
-          <label class="field-label">Full Name</label>
-          @if (!editingPersonal()) {
-            <div class="read-only">{{ fullName() || '—' }}</div>
-          } @else {
-            <input class="input" type="text" [ngModel]="personalNewName()" (ngModelChange)="personalNewName.set($event)" name="fullName" autocomplete="off" />
-          } @if (editingPersonal() && !personalNewName()) {
-            <span class="field-error">Full name is required.</span>
-          } @else if (editingPersonal() && error() && !fullName()) {
-            <span class="field-error">{{ error() }}</span>
-          } @else if (editingPersonal() && error()) {
-            <span class="field-error">{{ error() }}</span>
-          } @else if (!editingPersonal()) {
-            <span class="field-hint">{{ fullName() || 'Not provided' }}</span>
-          }
-        </div>
-        <div class="field">
-          <label class="field-label">Email</label>
-          @if (!editingPersonal()) {
-            <div class="read-only">{{ email() || '—' }}</div>
-          } @else {
-            <input class="input" type="email" [ngModel]="personalNewEmail()" (ngModelChange)="personalNewEmail.set($event)" name="email" autocomplete="off" />
-          } @if (editingPersonal() && !personalNewEmail()) {
-            <span class="field-error">Email is required.</span>
-          }
-        </div>
-      </div>
-
-      <div class="field-row">
-        <div class="field">
-          <label class="field-label">Mobile Number</label>
-          @if (!editingPersonal()) {
-            <div class="read-only">{{ mobile() || '—' }}</div>
-          } @else {
-            <input class="input" type="tel" [ngModel]="personalNewMobile()" (ngModelChange)="personalNewMobile.set($event)" name="mobile" autocomplete="off" />
-          } @if (editingPersonal() && !personalNewMobile()) {
-            <span class="field-error">Mobile number is required.</span>
-          }
-        </div>
-        <div class="field">
-          <label class="field-label">Username</label>
-          @if (!editingPersonal()) {
-            <div class="read-only">{{ username() || '—' }}</div>
-          } @else {
-            <input class="input" type="text" [ngModel]="personalNewUsername()" (ngModelChange)="personalNewUsername.set($event)" name="username" autocomplete="off" />
-          } @if (editingPersonal() && !personalNewUsername()) {
-            <span class="field-error">Username is required.</span>
-          }
+      <div class="page-heading">
+        <span class="page-icon"
+          ><i-lucide name="user-round" [size]="22" aria-hidden="true"></i-lucide
+        ></span>
+        <div>
+          <h1>My Profile</h1>
+          <p>Manage your personal information, account details and security.</p>
         </div>
       </div>
     </div>
+    <base-button
+      variant="outline"
+      [disabled]="loading() || saving() || savingPassword()"
+      (click)="loadProfile()"
+      ><i-lucide name="refresh-cw" [size]="16" aria-hidden="true"></i-lucide> Refresh</base-button
+    >
+  </header>
 
-    <!-- ---------------------------------------------------------------- -->
-    <!-- 2. EMPLOYEE INFORMATION (READ ONLY)                              -->
-    <!-- ---------------------------------------------------------------- -->
-    <div class="profile-card">
-      <div class="card-header">
-        <span class="card-title">Employee Information</span>
-        <span class="card-badge">Read Only</span>
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label class="field-label">Employee ID</label>
-          <div class="read-only">{{ employeeId() }}</div>
-        </div>
-        <div class="field">
-          <label class="field-label">Department</label>
-          <div class="read-only">{{ department() }}</div>
-        </div>
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label class="field-label">Designation</label>
-          <div class="read-only">{{ designation() }}</div>
-        </div>
-        <div class="field">
-          <label class="field-label">Status</label>
-          <div class="read-only">{{ status() }}</div>
-        </div>
-      </div>
+  @if (loading() && !profileLoaded()) {
+    <div class="profile-state" role="status">
+      <i-lucide name="loader-circle" [size]="24" aria-hidden="true"></i-lucide
+      ><strong>Loading your profile</strong><span>Getting your account information.</span>
     </div>
-
-    <!-- ---------------------------------------------------------------- -->
-    <!-- 3. ACCOUNT INFORMATION (READ ONLY)                               -->
-    <!-- ---------------------------------------------------------------- -->
-    <div class="profile-card">
-      <div class="card-header">
-        <span class="card-title">Account Information</span>
-        <span class="card-badge">Read Only</span>
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label class="field-label">Role</label>
-          <div class="read-only">{{ role() }}</div>
-        </div>
-        <div class="field">
-          <label class="field-label">Username</label>
-          @if (!editingPersonal()) {
-            <div class="read-only">{{ username() || '—' }}</div>
-          } @else {
-            <input class="input" type="text" [ngModel]="personalNewUsername()" (ngModelChange)="personalNewUsername.set($event)" name="username" autocomplete="off" />
-          } @if (editingPersonal() && !personalNewUsername()) {
-            <span class="field-error">Username is required.</span>
-          }
-        </div>
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label class="field-label">Status</label>
-          <div class="read-only">{{ status() }}</div>
-        </div>
-        <div class="field">
-          <label class="field-label">Company ID</label>
-          <div class="read-only">{{ companyCode() }}</div>
-        </div>
-      </div>
+  } @else if (loadError() && !profileLoaded()) {
+    <div class="profile-state profile-state-error" role="alert">
+      <i-lucide name="circle-alert" [size]="24" aria-hidden="true"></i-lucide
+      ><strong>Unable to load profile</strong><span>{{ loadError() }}</span
+      ><base-button variant="outline" (click)="loadProfile()">Try again</base-button>
     </div>
-
-    <!-- ---------------------------------------------------------------- -->
-    <!-- 4. COMPANY & BRANCH SCOPE (READ ONLY)                            -->
-    <!-- ---------------------------------------------------------------- -->
-    <div class="profile-card">
-      <div class="card-header">
-        <span class="card-title">Company & Branch Scope</span>
-        <span class="card-badge">Read Only</span>
+  } @else {
+    @if (loadError()) {
+      <div class="inline-alert" role="alert">
+        <i-lucide name="circle-alert" [size]="16" aria-hidden="true"></i-lucide>{{ loadError() }}
       </div>
-      <div class="field-row">
-        <div class="field">
-          <label class="field-label">Company Name</label>
-          <div class="read-only">{{ companyName() }}</div>
-        </div>
-        <div class="field">
-          <label class="field-label">Company Code</label>
-          <div class="read-only">{{ companyCode() }}</div>
-        </div>
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label class="field-label">Default Company</label>
-          <div class="read-only">{{ defaultCompany() }}</div>
-        </div>
-        <div class="field">
-          <label class="field-label">Default Branch</label>
-          <div class="read-only">{{ defaultBranch() }}</div>
-        </div>
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label class="field-label">Allowed Companies</label>
-          <div class="read-only">
-            <span class="tag-list">
-              @for (company of allowedCompanies(); track $index) {
-                <span class="tag">{{ company }}</span>
-              } @if (allowedCompanies().length === 0) {
-                <span class="field-hint">—</span>
-              }
-            </span>
-          </div>
-        </div>
-        <div class="field">
-          <label class="field-label">Allowed Branches</label>
-          <div class="read-only">
-            <span class="tag-list">
-              @for (branch of allowedBranches(); track $index) {
-                <span class="tag">{{ branch }}</span>
-              } @if (allowedBranches().length === 0) {
-                <span class="field-hint">—</span>
-              }
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ---------------------------------------------------------------- -->
-  <!-- 5. CHANGE PASSWORD                                               -->
-  <!-- ---------------------------------------------------------------- -->
-  <div class="profile-card change-password-card">
-    <div class="card-header">
-      <span class="card-title">Change Password</span>
-      @if (!editingPassword()) {
-        <base-button variant="ghost" size="sm" [disabled]="loading()" (click)="startChangePassword()">
-          Change Password
-        </base-button>
-      } @else {
-        <base-button variant="primary" size="sm" [disabled]="savingPassword() || !canSavePassword()" (click)="changePassword()">
-          <span class="spinner-wrap"><span class="spinner" [style.width.px]="14" [style.height.px]="14"></span></span>
-          Update Password
-        </base-button>
-        <base-button variant="ghost" size="sm" [disabled]="loading()" (click)="cancelPassword()">Cancel</base-button>
-      }
-    </div>
-
-    @if (editingPassword()) {
-      <div class="field-row">
-        <div class="field">
-          <label class="field-label">Current Password</label>
-          <input class="input" [type]="showCurrentPassword() ? 'text' : 'password'" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" name="current" autocomplete="current-password" />
-          <i-lucide class="password-toggle" [name]="showCurrentPassword() ? 'eye-off' : 'eye'" [size]="16" (click)="showCurrentPassword.set(!showCurrentPassword())"></i-lucide>
-          @if (currentPassword()) {
-            <span class="field-hint">Your current password will not be shown.</span>
-          } @if (pwdError()) {
-            <span class="field-error">{{ pwdError() }}</span>
-          }
-        </div>
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label class="field-label">New Password</label>
-          <input class="input" [type]="showNewPassword() ? 'text' : 'password'" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" name="new" autocomplete="new-password" />
-          <i-lucide class="password-toggle" [name]="showNewPassword() ? 'eye-off' : 'eye'" [size]="16" (click)="showNewPassword.set(!showNewPassword())"></i-lucide>
-          @if (passwordValidity().valid) {
-            <span class="field-hint">Strong</span>
-          } @else {
-            <span class="field-error">{{ passwordValidity().messages[0] }}</span>
-          }
-        </div>
-        <div class="field">
-          <label class="field-label">Confirm Password</label>
-          <input class="input" [type]="showConfirmPassword() ? 'text' : 'password'" [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" name="confirm" autocomplete="new-password" />
-          <i-lucide class="password-toggle" [name]="showConfirmPassword() ? 'eye-off' : 'eye'" [size]="16" (click)="showConfirmPassword.set(!showConfirmPassword())"></i-lucide>
-          @if (confirmPassword() && newPassword() !== confirmPassword()) {
-            <span class="field-error">Passwords do not match.</span>
-          } @if (confirmPassword() && !newPassword()) {
-            <span class="field-error">Confirm password is required.</span>
-          }
-        </div>
-      </div>
-      <ul class="pwd-requirements">
-        <li [class.ok]="passwordRequirements().minLength">✓ Minimum 8 characters</li>
-        <li [class.ok]="passwordRequirements().hasUppercase">✓ Uppercase letter</li>
-        <li [class.ok]="passwordRequirements().hasLowercase">✓ Lowercase letter</li>
-        <li [class.ok]="passwordRequirements().hasNumber">✓ Number</li>
-        <li [class.ok]="passwordRequirements().hasSpecial">✓ Special character</li>
-        <li [class.ok]="passwordRequirements().noSpaces">✓ No spaces</li>
-      </ul>
-      @if (pwdError()) {
-        <span class="field-error global-error">{{ pwdError() }}</span>
-      }
     }
-  </div>
+
+    <section class="overview-card" aria-label="Profile overview">
+      <div class="overview-main">
+        <div class="overview-avatar">
+          @if (photoUrl()) {
+            <img [src]="photoUrl()" alt="Profile photo" />
+          } @else {
+            <span>{{ fullName().slice(0, 2).toUpperCase() || 'U' }}</span>
+          }
+        </div>
+        <div class="overview-identity">
+          <div class="overview-name-row">
+            <h2>{{ fullName() || 'Name not provided' }}</h2>
+            <span class="status-badge" [class.inactive]="status().toLowerCase() !== 'active'"
+              ><span></span>{{ status() || 'Status unavailable' }}</span
+            >
+          </div>
+          <p class="overview-username">&#64;{{ username() || 'username unavailable' }}</p>
+          <div class="overview-meta">
+            <span
+              ><i-lucide name="mail" [size]="15" aria-hidden="true"></i-lucide
+              >{{ email() || 'Email not provided' }}</span
+            ><span
+              ><i-lucide name="briefcase-business" [size]="15" aria-hidden="true"></i-lucide
+              >{{
+                designation() && designation() !== '-' ? designation() : 'Designation not available'
+              }}</span
+            >
+          </div>
+        </div>
+      </div>
+      <div class="overview-actions">
+        <span class="role-badge"
+          ><i-lucide name="shield-check" [size]="14" aria-hidden="true"></i-lucide
+          >{{ role() && role() !== '-' ? role() : 'Role unavailable' }}</span
+        ><base-button
+          variant="primary"
+          [disabled]="loading() || editingPersonal()"
+          (click)="startEdit()"
+          ><i-lucide name="pencil" [size]="15" aria-hidden="true"></i-lucide> Edit
+          Profile</base-button
+        >
+      </div>
+    </section>
+
+    <div class="profile-grid">
+      <section class="profile-card" aria-labelledby="personal-title">
+        <div class="card-header">
+          <div class="card-heading">
+            <span class="section-icon"
+              ><i-lucide name="contact-round" [size]="19" aria-hidden="true"></i-lucide
+            ></span>
+            <div>
+              <h2 id="personal-title">Personal Information</h2>
+              <p>Your contact and sign-in details</p>
+            </div>
+          </div>
+          @if (!editingPersonal()) {
+            <base-button variant="ghost" size="sm" [disabled]="loading()" (click)="startEdit()"
+              ><i-lucide name="pencil" [size]="14" aria-hidden="true"></i-lucide> Edit</base-button
+            >
+          }
+        </div>
+        <div class="photo-field">
+          <span class="field-label">Profile Photo</span>
+          <div class="photo-content">
+            <div class="photo-avatar">
+              @if (photoPreview() && editingPersonal()) {
+                <img [src]="photoPreview()" alt="Selected profile photo preview" />
+              } @else if (photoUrl()) {
+                <img [src]="photoUrl()" alt="Profile photo" />
+              } @else {
+                <span>{{ fullName().slice(0, 2).toUpperCase() || 'U' }}</span>
+              }
+            </div>
+            <div>
+              <strong>{{
+                editingPersonal() ? 'Choose a profile photo' : 'Your profile photo'
+              }}</strong>
+              <p>JPG, PNG or other image, up to 2 MB.</p>
+              @if (editingPersonal()) {
+                <input
+                  id="profile-photo"
+                  class="photo-input"
+                  type="file"
+                  accept="image/*"
+                  (change)="onPhotoSelected($event)"
+                  [disabled]="loading()"
+                /><label for="profile-photo" class="photo-picker"
+                  ><i-lucide name="camera" [size]="14" aria-hidden="true"></i-lucide> Choose
+                  photo</label
+                >
+                @if (photoFile()) {
+                  <base-button
+                    variant="outline"
+                    size="sm"
+                    [disabled]="loading()"
+                    (click)="uploadPhoto()"
+                    >Upload photo</base-button
+                  >
+                }
+              } @else {
+                <base-button variant="ghost" size="sm" (click)="startEdit()"
+                  >Change photo</base-button
+                >
+              }
+            </div>
+          </div>
+        </div>
+        <div class="profile-fields">
+          <div class="profile-field">
+            <label for="profile-full-name">Full Name</label>
+            @if (editingPersonal()) {
+              <input
+                id="profile-full-name"
+                class="input"
+                type="text"
+                [ngModel]="personalNewName()"
+                (ngModelChange)="personalNewName.set($event)"
+                autocomplete="name"
+              /><small class="field-error">{{
+                !personalNewName().trim() ? 'Full name is required.' : ''
+              }}</small>
+            } @else {
+              <div class="field-value">{{ fullName() || 'Not provided' }}</div>
+            }
+          </div>
+          <div class="profile-field">
+            <label for="profile-email">Email Address</label>
+            @if (editingPersonal()) {
+              <input
+                id="profile-email"
+                class="input"
+                type="email"
+                [ngModel]="personalNewEmail()"
+                (ngModelChange)="personalNewEmail.set($event)"
+                autocomplete="email"
+              /><small class="field-error">{{ emailError() }}</small>
+            } @else {
+              <div class="field-value">{{ email() || 'Not provided' }}</div>
+            }
+          </div>
+          <div class="profile-field">
+            <label for="profile-mobile">Mobile Number</label>
+            @if (editingPersonal()) {
+              <input
+                id="profile-mobile"
+                class="input"
+                type="tel"
+                [ngModel]="personalNewMobile()"
+                (ngModelChange)="personalNewMobile.set($event)"
+                autocomplete="tel"
+              /><small class="field-error">{{
+                !personalNewMobile().trim() ? 'Mobile number is required.' : ''
+              }}</small>
+            } @else {
+              <div class="field-value">{{ mobile() || 'Not provided' }}</div>
+            }
+          </div>
+          <div class="profile-field">
+            <label for="profile-username">Username</label>
+            @if (editingPersonal()) {
+              <input
+                id="profile-username"
+                class="input"
+                type="text"
+                [ngModel]="personalNewUsername()"
+                (ngModelChange)="personalNewUsername.set($event)"
+                autocomplete="username"
+              /><small class="field-error">{{ usernameValidationError() }}</small>
+            } @else {
+              <div class="field-value">{{ username() || 'Not provided' }}</div>
+            }
+          </div>
+        </div>
+        @if (editingPersonal()) {
+          <div class="card-actions">
+            @if (error()) {
+              <span class="action-error" role="alert">{{ error() }}</span>
+            }
+            <base-button variant="outline" [disabled]="saving()" (click)="cancelPersonal()"
+              >Cancel</base-button
+            ><base-button
+              variant="primary"
+              [loading]="saving()"
+              [disabled]="!canSave()"
+              (click)="savePersonal()"
+              >Save Changes</base-button
+            >
+          </div>
+        }
+      </section>
+
+      <section class="profile-card" aria-labelledby="employee-title">
+        <div class="card-header">
+          <div class="card-heading">
+            <span class="section-icon"
+              ><i-lucide name="id-card" [size]="19" aria-hidden="true"></i-lucide
+            ></span>
+            <div>
+              <h2 id="employee-title">Employee Information</h2>
+              <p>Organization details assigned to you</p>
+            </div>
+          </div>
+          <span class="read-only-badge"
+            ><i-lucide name="lock-keyhole" [size]="12" aria-hidden="true"></i-lucide> Read
+            only</span
+          >
+        </div>
+        <div class="profile-fields">
+          <div class="profile-field">
+            <span class="field-label">Employee ID</span>
+            <div class="field-value">{{ employeeId() }}</div>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Department</span>
+            <div class="field-value">{{ department() }}</div>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Designation</span>
+            <div class="field-value">{{ designation() }}</div>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Employee Status</span>
+            <div class="field-value">{{ employeeStatus() }}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="profile-card" aria-labelledby="account-title">
+        <div class="card-header">
+          <div class="card-heading">
+            <span class="section-icon"
+              ><i-lucide name="user-round-cog" [size]="19" aria-hidden="true"></i-lucide
+            ></span>
+            <div>
+              <h2 id="account-title">Account Information</h2>
+              <p>Sign-in and account access</p>
+            </div>
+          </div>
+          <span class="read-only-badge"
+            ><i-lucide name="lock-keyhole" [size]="12" aria-hidden="true"></i-lucide> Read
+            only</span
+          >
+        </div>
+        <div class="profile-fields">
+          <div class="profile-field">
+            <span class="field-label">Role</span>
+            <div class="field-value">{{ role() }}</div>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Username</span>
+            <div class="field-value">{{ username() || 'Not provided' }}</div>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Account Status</span>
+            <div class="field-value">{{ status() }}</div>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Company ID</span>
+            <div class="field-value">{{ companyId() }}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="profile-card" aria-labelledby="scope-title">
+        <div class="card-header">
+          <div class="card-heading">
+            <span class="section-icon"
+              ><i-lucide name="building-2" [size]="19" aria-hidden="true"></i-lucide
+            ></span>
+            <div>
+              <h2 id="scope-title">Company &amp; Branch Scope</h2>
+              <p>Workspaces you can access</p>
+            </div>
+          </div>
+          <span class="read-only-badge"
+            ><i-lucide name="lock-keyhole" [size]="12" aria-hidden="true"></i-lucide> Read
+            only</span
+          >
+        </div>
+        <div class="profile-fields">
+          <div class="profile-field">
+            <span class="field-label">Company Name</span>
+            <div class="field-value">{{ companyName() }}</div>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Company Code</span>
+            <div class="field-value">{{ companyCode() }}</div>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Default Company</span>
+            <div class="field-value">{{ defaultCompany() }}</div>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Default Branch</span>
+            <div class="field-value">{{ defaultBranch() }}</div>
+          </div>
+          <div class="profile-field scope-field">
+            <span class="field-label">Allowed Companies</span>
+            <div class="tag-list">
+              @for (company of allowedCompanies(); track $index; let i = $index) {
+                @if (companiesExpanded() || i < 3) {
+                  <span class="scope-tag">{{ company }}</span>
+                }
+              }
+              @if (!allowedCompanies().length) {
+                <span class="field-value">Not available</span>
+              }
+              @if (allowedCompanies().length > 3) {
+                <button
+                  type="button"
+                  class="expand-button"
+                  (click)="companiesExpanded.set(!companiesExpanded())"
+                >
+                  {{
+                    companiesExpanded()
+                      ? 'Show less'
+                      : '+' + (allowedCompanies().length - 3) + ' more'
+                  }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="profile-field scope-field">
+            <span class="field-label">Allowed Branches</span>
+            <div class="tag-list">
+              @for (branch of allowedBranches(); track $index; let i = $index) {
+                @if (branchesExpanded() || i < 3) {
+                  <span class="scope-tag">{{ branch }}</span>
+                }
+              }
+              @if (!allowedBranches().length) {
+                <span class="field-value">Not available</span>
+              }
+              @if (allowedBranches().length > 3) {
+                <button
+                  type="button"
+                  class="expand-button"
+                  (click)="branchesExpanded.set(!branchesExpanded())"
+                >
+                  {{
+                    branchesExpanded()
+                      ? 'Show less'
+                      : '+' + (allowedBranches().length - 3) + ' more'
+                  }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="profile-card security-card" aria-labelledby="security-title">
+      <div class="card-header">
+        <div class="card-heading">
+          <span class="section-icon"
+            ><i-lucide name="shield-check" [size]="19" aria-hidden="true"></i-lucide
+          ></span>
+          <div>
+            <h2 id="security-title">Security &amp; Password</h2>
+            <p>Keep your account protected with a strong password</p>
+          </div>
+        </div>
+        @if (!editingPassword()) {
+          <base-button
+            variant="outline"
+            size="sm"
+            [disabled]="loading()"
+            (click)="startChangePassword()"
+            >Change Password</base-button
+          >
+        }
+      </div>
+      @if (!editingPassword()) {
+        <div class="security-summary">
+          <i-lucide name="lock-keyhole" [size]="19" aria-hidden="true"></i-lucide>
+          <div>
+            <strong>Password protection</strong
+            ><span
+              >Your password is never displayed or retrieved. Use Change Password to update
+              it.</span
+            >
+          </div>
+        </div>
+      } @else {
+        <div class="password-fields">
+          <div class="profile-field">
+            <label for="current-password">Current Password</label>
+            <div class="password-input">
+              <input
+                id="current-password"
+                class="input"
+                [type]="showCurrentPassword() ? 'text' : 'password'"
+                [ngModel]="currentPassword()"
+                (ngModelChange)="currentPassword.set($event)"
+                autocomplete="current-password"
+              /><button
+                type="button"
+                [attr.aria-label]="
+                  showCurrentPassword() ? 'Hide current password' : 'Show current password'
+                "
+                (click)="showCurrentPassword.set(!showCurrentPassword())"
+              >
+                <i-lucide [name]="showCurrentPassword() ? 'eye-off' : 'eye'" [size]="17"></i-lucide>
+              </button>
+            </div>
+          </div>
+          <div class="profile-field">
+            <label for="new-password">New Password</label>
+            <div class="password-input">
+              <input
+                id="new-password"
+                class="input"
+                [type]="showNewPassword() ? 'text' : 'password'"
+                [ngModel]="newPassword()"
+                (ngModelChange)="newPassword.set($event)"
+                autocomplete="new-password"
+              /><button
+                type="button"
+                [attr.aria-label]="showNewPassword() ? 'Hide new password' : 'Show new password'"
+                (click)="showNewPassword.set(!showNewPassword())"
+              >
+                <i-lucide [name]="showNewPassword() ? 'eye-off' : 'eye'" [size]="17"></i-lucide>
+              </button>
+            </div>
+            <div
+              class="strength-track"
+              [attr.aria-label]="
+                'Password strength: ' + passwordStrength() + ' of 6 requirements met'
+              "
+            >
+              <span
+                [style.width.%]="(passwordStrength() * 100) / 6"
+                [class.strong]="passwordStrength() === 6"
+              ></span>
+            </div>
+            <small class="strength-label">{{
+              passwordStrength() === 6
+                ? 'Strong password'
+                : passwordStrength() >= 4
+                  ? 'Almost there'
+                  : 'Use the requirements below'
+            }}</small>
+          </div>
+          <div class="profile-field">
+            <label for="confirm-password">Confirm Password</label>
+            <div class="password-input">
+              <input
+                id="confirm-password"
+                class="input"
+                [type]="showConfirmPassword() ? 'text' : 'password'"
+                [ngModel]="confirmPassword()"
+                (ngModelChange)="confirmPassword.set($event)"
+                autocomplete="new-password"
+              /><button
+                type="button"
+                [attr.aria-label]="
+                  showConfirmPassword()
+                    ? 'Hide confirmation password'
+                    : 'Show confirmation password'
+                "
+                (click)="showConfirmPassword.set(!showConfirmPassword())"
+              >
+                <i-lucide [name]="showConfirmPassword() ? 'eye-off' : 'eye'" [size]="17"></i-lucide>
+              </button>
+            </div>
+            @if (confirmPassword() && newPassword() !== confirmPassword()) {
+              <small class="field-error">Passwords do not match.</small>
+            }
+          </div>
+        </div>
+        <ul class="pwd-requirements">
+          <li [class.ok]="passwordRequirements().minLength">Minimum 8 characters</li>
+          <li [class.ok]="passwordRequirements().hasUppercase">Uppercase letter</li>
+          <li [class.ok]="passwordRequirements().hasLowercase">Lowercase letter</li>
+          <li [class.ok]="passwordRequirements().hasNumber">Number</li>
+          <li [class.ok]="passwordRequirements().hasSpecial">Special character</li>
+          <li [class.ok]="passwordRequirements().noSpaces">No spaces</li>
+        </ul>
+        <div class="card-actions">
+          @if (pwdError()) {
+            <span class="action-error" role="alert">{{ pwdError() }}</span>
+          }
+          <base-button variant="outline" [disabled]="savingPassword()" (click)="cancelPassword()"
+            >Cancel</base-button
+          ><base-button
+            variant="primary"
+            [loading]="savingPassword()"
+            [disabled]="!canSavePassword()"
+            (click)="changePassword()"
+            >Update Password</base-button
+          >
+        </div>
+      }
+    </section>
+  }
 </div>

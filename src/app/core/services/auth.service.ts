@@ -1,5 +1,5 @@
 ﻿import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiResponse, LoginResponse } from '../models';
@@ -34,6 +34,7 @@ export class AuthService {
     private perms: PermissionService,
     private navigation: NavigationStoreService
   ) {
+    setInterval(() => void this.checkSession(), 60_000);
     const permissions = localStorage.getItem(PERMS_KEY);
 
     // Keep the UI permission state aligned with the persisted user profile.
@@ -78,6 +79,7 @@ export class AuthService {
     const username = this.currentUsername();
 
     if (!refreshToken || !username) {
+      this.clearSession();
       return false;
     }
 
@@ -89,11 +91,11 @@ export class AuthService {
         })
       );
 
-      this.persist(response);
+      await this.persist(response);
 
       return true;
     } catch {
-      await this.logout();
+      this.clearSession();
       return false;
     }
   }
@@ -157,19 +159,37 @@ export class AuthService {
       }
     } catch {}
 
-    localStorage.clear();
-
-    this.token.set(null);
-    this.user.set(null);
-    this.perms.permissions.set([]);
-    this.perms.userPermissions.set([]);
-    this.navigation.clear();
-
-    this.router.navigate(['/login']);
+    this.clearSession();
   }
 
   private currentUsername(): string | null {
     return this.user()?.username ?? null;
+  }
+
+  private async checkSession(): Promise<void> {
+    if (!this.isAuthenticated()) return;
+    try {
+      await firstValueFrom(this.http.get('/api/auth/session'));
+    } catch (error) {
+      // The interceptor handles a 401 and refresh attempt; other failures may
+      // be temporary connectivity issues and must not discard the session.
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        this.clearSession();
+      }
+    }
+  }
+
+  private clearSession(): void {
+    for (const key of [TOKEN_KEY, REFRESH_KEY, USER_KEY, PERMS_KEY, MODULE_PERMS_KEY, TENANT_KEY, COMPANY_KEY, 'companyId', 'userId']) {
+      localStorage.removeItem(key);
+    }
+    this.token.set(null);
+    this.user.set(null);
+    this.company.set(null);
+    this.perms.permissions.set([]);
+    this.perms.userPermissions.set([]);
+    this.navigation.clear();
+    void this.router.navigate(['/login']);
   }
 
   private async persist(data: LoginResponse): Promise<void> {

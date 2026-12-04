@@ -479,7 +479,11 @@ class ProductService {
       .set('companyId', companyId ?? 0);
     return firstValueFrom(this.http.get<PaginatedResult<ProductDto>>('/api/products', { params }));
   }
-  getById(id: number): Promise<ProductDto> { return firstValueFrom(this.http.get<ProductDto>(`/api/products/${id}`)); }
+  getById(id: number, companyId?: number | null): Promise<ProductDto> {
+    let params = new HttpParams();
+    if (companyId != null && companyId > 0) params = params.set('companyId', companyId);
+    return firstValueFrom(this.http.get<ProductDto>(`/api/products/${id}`, { params }));
+  }
   create(req: CreateProductRequest): Promise<ProductDto> { return firstValueFrom(this.http.post<ProductDto>('/api/products', req)); }
   update(id: number, req: UpdateProductRequest): Promise<ProductDto> { return firstValueFrom(this.http.put<ProductDto>(`/api/products/${id}`, req)); }
   delete(id: number): Promise<void> { return firstValueFrom(this.http.delete<void>(`/api/products/${id}`)).then(() => undefined); }

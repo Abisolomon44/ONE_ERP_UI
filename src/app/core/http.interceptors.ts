@@ -75,7 +75,12 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
       if (error.error && typeof error.error === 'object' && 'message' in error.error) {
         const body = error.error as ApiResponse<unknown>;
         const msg = body.errors?.length ? body.errors.join('. ') : body.message;
-        if (error.status !== 401) toast.error('Request failed', msg);
+        if (error.status !== 401) {
+          const title = error.status === 409 && String(msg ?? '').toLowerCase().startsWith('cannot delete')
+            ? 'Delete blocked'
+            : error.status === 409 ? 'Conflict' : 'Request failed';
+          toast.error(title, msg);
+        }
       } else if (error.status === 0) {
         toast.error('Connection error', 'Unable to reach the server.');
       }

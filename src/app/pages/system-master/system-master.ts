@@ -18,12 +18,14 @@ import { BusinessPartnerRolesPage } from '../business-partner-roles/business-par
 import { PaymentTypePage } from '../payment-type/payment-type';
 import { PaymentMethodPage } from '../payment-method/payment-method';
 import { StoreTypesPage } from '../adminitration/business-master/storetypes/store-types';
+import { BusinessCategoriesPage } from '../business-categories/business-categories';
 
-type MasterTab = 'business-types' | 'industry-types' | 'company-groups' | 'locations' | 'languages' | 'time-zones' | 'gst-registration-types' | 'address-types' | 'contact-types' | 'document-types' | 'organization-types' | 'currencies' | 'business-partner-roles' | 'payment-types' | 'payment-methods' | 'store-types';
+type MasterTab = 'business-types' | 'industry-types' | 'business-categories' | 'company-groups' | 'locations' | 'languages' | 'time-zones' | 'gst-registration-types' | 'address-types' | 'contact-types' | 'document-types' | 'organization-types' | 'currencies' | 'business-partner-roles' | 'payment-types' | 'payment-methods' | 'store-types';
 
 const TABS: { id: MasterTab; label: string; icon: string }[] = [
   { id: 'business-types', label: 'Business Types', icon: 'store' },
   { id: 'industry-types', label: 'Industry Types', icon: 'factory' },
+  { id: 'business-categories', label: 'Business Categories', icon: 'tags' },
   { id: 'company-groups', label: 'Company Groups', icon: 'network' },
   { id: 'locations', label: 'Locations', icon: 'map' },
   { id: 'languages', label: 'Languages', icon: 'languages' },
@@ -43,7 +45,7 @@ const TABS: { id: MasterTab; label: string; icon: string }[] = [
 @Component({
   selector: 'app-system-master',
   standalone: true,
-  imports: [LucideAngularModule, BusinessTypesPage, IndustryTypesPage, CompanyGroupsPage, LocationsPage, LanguagesPage, TimeZonesPage, GstRegistrationTypesPage, AddressTypesPage, ContactTypesPage, DocumentTypesPage, OrganizationTypesPage, CurrenciesPage, BusinessPartnerRolesPage, PaymentTypePage, PaymentMethodPage, StoreTypesPage],
+  imports: [LucideAngularModule, BusinessTypesPage, IndustryTypesPage, BusinessCategoriesPage, CompanyGroupsPage, LocationsPage, LanguagesPage, TimeZonesPage, GstRegistrationTypesPage, AddressTypesPage, ContactTypesPage, DocumentTypesPage, OrganizationTypesPage, CurrenciesPage, BusinessPartnerRolesPage, PaymentTypePage, PaymentMethodPage, StoreTypesPage],
   templateUrl: './system-master.html',
   styleUrl: './system-master.css',
 })

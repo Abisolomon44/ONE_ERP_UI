@@ -121,7 +121,7 @@ export class UsersPage {
     this.form.password.set('');
     await this.ensureRoles();
     this.setToggles(user.roleIds);
-    this.userModel = { username: user.username, fullName: user.fullName, email: user.email, mobile: user.mobile ?? '', password: '', status: user.status || 'Active', roleIds: user.roleIds };
+    this.userModel = { username: user.username, fullName: user.fullName, email: user.email, mobile: user.mobile ?? '', password: '', status: user.status || 'Active', roleIds: user.roleIds, concurrencyVersion: user.concurrencyVersion };
     await this.loadAssignedScreens(user.roleIds);
     this.showEntry.set(true);
   }
@@ -164,6 +164,7 @@ export class UsersPage {
             fullName: this.userModel['fullName'], email: this.userModel['email'], mobile: this.userModel['mobile'] || null,
             roleIds,
             status: this.userModel['status'] || 'Active',
+            concurrencyVersion: this.userModel['concurrencyVersion'] || null,
           }),
         );
         this.toast.success('User updated');

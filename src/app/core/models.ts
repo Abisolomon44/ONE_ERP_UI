@@ -23,6 +23,7 @@ export interface Company {
   abbreviation?: string;
   businessTypeId: number;
   industryTypeId: number;
+  businessCategoryId?: number;
   gstRegistrationTypeId?: number;
   gstNumber?: string;
   panNumber?: string;
@@ -34,6 +35,7 @@ export interface Company {
   timeZoneId: number;
   isActive: boolean;
   isBlocked: boolean;
+  isSetupCompleted?: boolean;
   lastLoginDate?: string;
   createdBy: number;
   createdDate?: string;
@@ -48,6 +50,7 @@ export interface CreateCompanyRequest {
   abbreviation?: string;
   businessTypeId: number;
   industryTypeId: number;
+  businessCategoryId?: number;
   gstRegistrationTypeId?: number;
   gstNumber?: string;
   panNumber?: string;
@@ -118,6 +121,7 @@ export interface UserWithRoles {
   createdDate: string;
   roleIds: number[];
   roleNames: string[];
+  concurrencyVersion?: string | null;
 }
 
 export interface Role {
@@ -146,6 +150,14 @@ export interface BusinessType {
 
 export interface IndustryType {
   industryTypeId: number;
+  name: string;
+  description?: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface BusinessCategory {
+  businessCategoryId: number;
   name: string;
   description?: string;
   sortOrder: number;

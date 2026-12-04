@@ -13,6 +13,12 @@ interface WorkspaceNode {
   workspace: { id: number; code: string; name: string; icon?: string | null };
 }
 
+interface ScreenSearchResult {
+  name: string;
+  routeUrl: string;
+  breadcrumb: string;
+}
+
 @Component({
   selector: 'app-shell',
   standalone: true,
@@ -29,6 +35,7 @@ interface WorkspaceNode {
   styleUrl: './app-shell.css',
 })
 export class AppShell {
+  protected readonly maintenance = inject(MaintenanceModeService);
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
@@ -42,8 +49,26 @@ export class AppShell {
   private collapsePrior = false;
 
   protected readonly workspaces = signal<WorkspaceNode[]>([]);
+  protected readonly screenSearch = signal('');
+  protected readonly screenSearchOpen = signal(false);
+  protected readonly screenSearchResults = computed<ScreenSearchResult[]>(() => {
+    const term = this.screenSearch().trim().toLowerCase();
+    if (!term) return [];
+    const nav = this.nav.navigation();
+    if (!nav) return [];
+    const results: ScreenSearchResult[] = [];
+    for (const ws of nav.workspaces) for (const domain of ws.domains) for (const module of domain.modules)
+      for (const subModule of module.subModules) for (const screen of subModule.screens) {
+        if (!screen.canView || !screen.routeUrl) continue;
+        const haystack = `${screen.name} ${screen.code} ${subModule.name} ${module.name} ${domain.name} ${ws.code}`.toLowerCase();
+        if (haystack.includes(term)) results.push({ name: screen.name, routeUrl: screen.routeUrl, breadcrumb: `${ws.code} / ${module.name} / ${subModule.name}` });
+      }
+    return results.slice(0, 12);
+  });
 
   constructor() {
+    void this.maintenance.refresh();
+    window.setInterval(() => void this.maintenance.refresh(), 5000);
     const mq =
       typeof window !== 'undefined' && window.matchMedia
         ? window.matchMedia('(max-width: 1024px)')
@@ -62,6 +87,9 @@ export class AppShell {
       .subscribe((e) => this.applyRouteCollapse(e.urlAfterRedirects));
     this.applyRouteCollapse(this.router.url);
   }
+
+  protected isMaintenancePage(): boolean { return this.router.url.startsWith('/maintenance'); }
+  protected async openMaintenancePage(): Promise<void> { await this.router.navigate(['/maintenance']); }
 
   private applyRouteCollapse(url: string): void {
     const path = url.split('?')[0];
@@ -149,7 +177,23 @@ export class AppShell {
     }
   }
 
+  protected onScreenSearch(value: string): void {
+    this.screenSearch.set(value);
+    this.screenSearchOpen.set(value.trim().length > 0);
+  }
+
+  protected async openScreen(result: ScreenSearchResult): Promise<void> {
+    this.screenSearch.set('');
+    this.screenSearchOpen.set(false);
+    await this.router.navigateByUrl(result.routeUrl);
+  }
+
+  protected closeScreenSearch(): void {
+    window.setTimeout(() => this.screenSearchOpen.set(false), 120);
+  }
+
   protected logout(): void {
     void this.auth.logout().then(() => this.router.navigate(['/login']));
   }
 }
+import { MaintenanceModeService } from '../core/services/maintenance-mode.service';

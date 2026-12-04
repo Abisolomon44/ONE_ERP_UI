@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/auth.guard';
+import { authGuard, companySetupGuard, guestGuard } from './core/auth.guard';
 import { navigationChildGuard } from './core/navigation.guard';
 
 export const routes: Routes = [
@@ -23,6 +23,12 @@ export const routes: Routes = [
     title: 'Change Password',
     loadComponent: () =>
       import('./pages/change-password/change-password').then((m) => m.ChangePasswordPage),
+  },
+  {
+    path: 'company-setup',
+    canActivate: [authGuard, companySetupGuard],
+    title: 'Company Setup',
+    loadComponent: () => import('./pages/company-setup/company-setup').then((m) => m.CompanySetupPage),
   },
 
   // Shown when the signed-in user has no workspace screens assigned
@@ -63,6 +69,17 @@ export const routes: Routes = [
         path: 'dashboard',
         title: 'Dashboard',
         loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.DashboardPage),
+      },
+      {
+        path: 'maintenance',
+        title: 'Maintenance Mode',
+        loadComponent: () => import('./pages/maintenance/maintenance').then((m) => m.MaintenancePage),
+      },
+
+      {
+        path: 'subscription-billing',
+        title: 'Subscription & Billing',
+        loadComponent: () => import('./pages/subscription-billing/subscription-billing').then((m) => m.SubscriptionBillingPage),
       },
 
       // Workspace (drill-down template)
@@ -937,3 +954,4 @@ export const routes: Routes = [
     redirectTo: 'dashboard',
   },
 ];
+

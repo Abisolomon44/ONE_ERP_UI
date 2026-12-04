@@ -1,3 +1,6 @@
+@if (maintenance.active() && !isMaintenancePage()) {
+  <div class="maintenance-overlay"><div class="maintenance-panel"><div class="maintenance-icon">⚙</div><h1>System under maintenance</h1><p>{{ maintenance.window()?.message || 'We are performing scheduled maintenance. Please try again shortly.' }}</p>@if (maintenance.window()?.endsAt) {<small>Expected completion: {{ maintenance.window()?.endsAt }}</small>}<button type="button" class="maintenance-details-button" (click)="openMaintenancePage()">View maintenance details</button></div></div>
+} @else {
 <div class="shell">
   <aside class="sidebar" [class.collapsed]="collapsed()" [class.open]="mobileOpen()">
     <div class="sidebar-brand">
@@ -18,6 +21,10 @@
         }
       </a>
 
+      <a class="nav-item" routerLink="/subscription-billing" title="Subscription & Billing" routerLinkActive="active" (click)="closeMobile()">
+        <i-lucide name="credit-card" [size]="18"></i-lucide>
+        @if (!collapsed()) { <span>Subscription & Billing</span> }
+      </a>
       @for (ws of workspaces(); track ws.workspace.id) {
         <a class="nav-item" [routerLink]="['/workspace', ws.workspace.id]" [attr.title]="ws.workspace.name" routerLinkActive="active" (click)="closeMobile()">
           <i-lucide [name]="ws.workspace.icon || 'layout-grid'" [size]="18"></i-lucide>
@@ -56,6 +63,22 @@
       </button>
       <div class="topbar-title">{{ pageTitle() }}</div>
       <div class="topbar-spacer"></div>
+      <div class="screen-search">
+        <i-lucide name="search" [size]="16" aria-hidden="true"></i-lucide>
+        <input type="search" placeholder="Search screens..." aria-label="Search screens" [value]="screenSearch()" (input)="onScreenSearch($any($event.target).value)" (focus)="screenSearchOpen.set(screenSearch().trim().length > 0)" (blur)="closeScreenSearch()" />
+        @if (screenSearchOpen()) {
+          <div class="screen-search-results" role="listbox">
+            @for (result of screenSearchResults(); track result.routeUrl) {
+              <button type="button" role="option" (mousedown)="$event.preventDefault()" (click)="openScreen(result)">
+                <i-lucide name="layout-grid" [size]="16" aria-hidden="true"></i-lucide>
+                <span><strong>{{ result.name }}</strong><small>{{ result.breadcrumb }}</small></span>
+              </button>
+            } @empty {
+              <div class="screen-search-empty">No accessible screen found</div>
+            }
+          </div>
+        }
+      </div>
       <app-notification-bell></app-notification-bell>
       <button class="icon-btn" aria-label="Toggle theme" (click)="theme.toggleMode()">
         <i-lucide [name]="theme.mode() === 'light' ? 'moon' : 'sun'" [size]="18"></i-lucide>
@@ -71,4 +94,6 @@
     </main>
   </div>
 </div>
+}
 <base-toast></base-toast>
+

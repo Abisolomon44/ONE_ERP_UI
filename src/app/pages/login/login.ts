@@ -60,7 +60,12 @@ export class LoginPage {
       const res = await this.auth.login(username, this.password());
       this.toast.success('Welcome back', `Signed in as ${username} · ${res.tenantName ?? res.tenantCode}`);
       const navigation = await this.nav.ensureLoaded();
-      const destination = navigation.hasAccess ? '/dashboard' : '/contact-administrator';
+      const setupKey = `oneerp-company-setup-complete:${res.tenantCode || 'tenant'}:${res.user?.userId || username}`;
+      const setupComplete = Boolean(res.company?.isSetupCompleted) || localStorage.getItem(setupKey) === '1';
+      const isAdministrator = (res.user?.roles ?? []).some((role: string) => role.toLowerCase() === 'administrator');
+      const destination = !setupComplete && res.company && isAdministrator
+        ? '/company-setup'
+        : (navigation.hasAccess ? '/dashboard' : '/contact-administrator');
       await this.router.navigateByUrl(destination);
     } catch (e) {
       const body = (e as { error?: { message?: string } })?.error;

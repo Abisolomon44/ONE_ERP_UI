@@ -197,3 +197,15 @@
     display: revert;
   }
 }
+.maintenance-overlay{min-height:100vh;display:grid;place-items:center;background:#0f172a;padding:24px}.maintenance-panel{max-width:560px;text-align:center;background:#fff;border-radius:20px;padding:48px 40px;box-shadow:0 24px 80px rgba(0,0,0,.35)}.maintenance-icon{font-size:42px;margin-bottom:16px}.maintenance-panel h1{margin:0 0 12px;color:#0f172a}.maintenance-panel p{margin:0 0 16px;color:#475569;line-height:1.6}.maintenance-panel small{display:block;color:#64748b}.maintenance-details-button{margin-top:24px;border:0;border-radius:8px;background:#2563eb;color:#fff;padding:10px 16px;font:inherit;cursor:pointer}
+.screen-search { position: relative; width: min(320px, 32vw); margin-right: 10px; }
+.screen-search > i-lucide { position: absolute; left: 11px; top: 9px; color: var(--text-2); pointer-events: none; }
+.screen-search input { width: 100%; height: 36px; padding: 0 12px 0 34px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); outline: none; }
+.screen-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft-2); }
+.screen-search-results { position: absolute; z-index: 30; top: 43px; left: 0; right: 0; max-height: 420px; overflow: auto; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-lg, 0 14px 34px rgba(0,0,0,.25)); }
+.screen-search-results button { display: flex; align-items: center; width: 100%; gap: 10px; padding: 9px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.screen-search-results button:hover { background: var(--surface-2); }
+.screen-search-results strong, .screen-search-results small { display: block; }
+.screen-search-results small { margin-top: 2px; color: var(--text-2); font-size: .72rem; }
+.screen-search-empty { padding: 14px 10px; color: var(--text-2); font-size: .82rem; }
+@media (max-width: 760px) { .screen-search { width: min(210px, 34vw); } }

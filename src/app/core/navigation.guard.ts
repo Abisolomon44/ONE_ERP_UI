@@ -7,6 +7,8 @@ import { NavigationStoreService } from './services/navigation-store.service';
 // visible to every signed-in user.
 const NON_SCREEN_ALLOWLIST = new Set([
   '/dashboard',
+  '/company-setup',
+  '/subscription-billing',
   '/access-denied',
   '/contact-administrator',
   '/business-master',
@@ -82,3 +84,4 @@ export const navigationChildGuard: CanActivateChildFn = async (_route, state) =>
   const router = inject(Router);
   return canEnter(state.url, nav, router);
 };
+

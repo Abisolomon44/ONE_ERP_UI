@@ -1,0 +1,30 @@
+<section class="subscription-page">
+  <header class="subscription-header">
+    <div class="heading-copy">
+      <div class="eyebrow"><span class="eyebrow-dot"></span> WORKSPACE ACCOUNT</div>
+      <h1>Tenant Subscription</h1>
+      <p>View your tenant, user limit, company limit, and subscription end date.</p>
+    </div>
+    <button class="refresh-button" type="button" (click)="load()" [disabled]="loading()">
+      <lucide-icon name="refresh-cw" [size]="16" aria-hidden="true"></lucide-icon> Refresh
+    </button>
+  </header>
+
+  @if (loading()) {
+    <div class="message-panel" role="status"><div class="message-icon"><lucide-icon name="loader-circle" [size]="24" aria-hidden="true"></lucide-icon></div><h2>Loading tenant details</h2><p>Getting the latest details for this workspace.</p></div>
+  } @else if (error()) {
+    <div class="message-panel error-panel" role="alert"><div class="message-icon"><lucide-icon name="circle-alert" [size]="24" aria-hidden="true"></lucide-icon></div><h2>Tenant details unavailable</h2><p>{{ error() }}</p><button class="inline-button" type="button" (click)="load()">Try again</button></div>
+  } @else {
+    <div class="overview-grid">
+      <article class="plan-card">
+        <div class="plan-card-top"><div class="plan-symbol"><lucide-icon name="building-2" [size]="23" aria-hidden="true"></lucide-icon></div><span class="status-pill"><span></span> Tenant</span></div>
+        <div class="plan-card-copy"><span class="card-kicker">CURRENT WORKSPACE</span><h2>{{ data()?.tenantName || 'Current tenant' }}</h2><p>{{ data()?.tenantCode || 'Tenant code unavailable' }}</p></div>
+      </article>
+      <div class="details-column">
+        <article class="info-card"><div class="info-icon"><lucide-icon name="users" [size]="20" aria-hidden="true"></lucide-icon></div><div><span class="info-label">Users</span><strong>{{ data()?.totalUsers ?? 0 }} / {{ data()?.maxUsers || 'Not configured' }}</strong><p>Current users / allowed users</p></div></article>
+        <article class="info-card"><div class="info-icon"><lucide-icon name="building-2" [size]="20" aria-hidden="true"></lucide-icon></div><div><span class="info-label">Companies</span><strong>{{ data()?.totalCompanies ?? 0 }} / {{ data()?.maxCompanies || 'Not configured' }}</strong><p>Current companies / allowed companies</p></div></article>
+        <article class="info-card"><div class="info-icon"><lucide-icon name="calendar-days" [size]="20" aria-hidden="true"></lucide-icon></div><div><span class="info-label">Subscription end</span><strong>{{ expiry() }}</strong><p>Subscription end date</p></div></article>
+      </div>
+    </div>
+  }
+</section>

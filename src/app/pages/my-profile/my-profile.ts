@@ -7,7 +7,7 @@ import { ToastService } from '../../core/services/toast.service';
 import {
   passwordErrors,
   passwordRequirements,
-  PasswordRequirements,
+  usernameError,
 } from '../../core/validators/auth-validators';
 import { BaseButton } from '../../shared/base-button';
 
@@ -34,14 +34,20 @@ export class MyProfilePage {
   protected readonly employeeId = signal('');
   protected readonly department = signal('');
   protected readonly designation = signal('');
+  protected readonly employeeStatus = signal('');
   protected readonly role = signal('');
   protected readonly status = signal('');
   protected readonly companyName = signal('');
   protected readonly companyCode = signal('');
+  protected readonly companyId = signal('');
   protected readonly defaultCompany = signal('');
   protected readonly defaultBranch = signal('');
   protected readonly allowedCompanies = signal<string[]>([]);
   protected readonly allowedBranches = signal<string[]>([]);
+  protected readonly companiesExpanded = signal(false);
+  protected readonly branchesExpanded = signal(false);
+  protected readonly profileLoaded = signal(false);
+  protected readonly loadError = signal('');
 
   // Personal info editing
   protected readonly editingPersonal = signal(false);
@@ -61,18 +67,13 @@ export class MyProfilePage {
   protected readonly newPassword = signal('');
   protected readonly confirmPassword = signal('');
 
-  protected readonly passwordRequirements = signal<PasswordRequirements>({
-    minLength: true,
-    hasUppercase: true,
-    hasLowercase: true,
-    hasNumber: true,
-    hasSpecial: true,
-    noSpaces: true,
-  });
+  protected readonly passwordRequirements = computed(() =>
+    passwordRequirements(this.newPassword()),
+  );
   protected readonly pwdError = signal('');
 
   // State
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly savingPassword = signal(false);
   protected readonly error = signal('');
@@ -81,11 +82,22 @@ export class MyProfilePage {
 
   protected readonly canSave = computed(
     () =>
-      !!this.personalNewName() &&
-      !!this.personalNewEmail() &&
-      !!this.personalNewMobile() &&
-      !!this.personalNewUsername() &&
-      !this.loading()
+      !!this.personalNewName().trim() &&
+      !this.emailError() &&
+      !!this.personalNewMobile().trim() &&
+      !usernameError(this.personalNewUsername()) &&
+      !this.saving() &&
+      !this.loading(),
+  );
+
+  protected readonly emailError = computed(() => {
+    const value = this.personalNewEmail().trim();
+    if (!value) return 'Email is required.';
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? '' : 'Enter a valid email address.';
+  });
+
+  protected readonly usernameValidationError = computed(() =>
+    usernameError(this.personalNewUsername()),
   );
 
   protected readonly passwordValidity = computed(() => {
@@ -104,8 +116,21 @@ export class MyProfilePage {
       !!this.confirmPassword() &&
       this.newPassword() === this.confirmPassword() &&
       this.passwordValidity().valid &&
-      !this.savingPassword()
+      !this.savingPassword(),
   );
+
+  protected readonly passwordStrength = computed(() => {
+    if (!this.newPassword()) return 0;
+    const checks = this.passwordRequirements();
+    return [
+      checks.minLength,
+      checks.hasUppercase,
+      checks.hasLowercase,
+      checks.hasNumber,
+      checks.hasSpecial,
+      checks.noSpaces,
+    ].filter(Boolean).length;
+  });
 
   protected async ngOnInit(): Promise<void> {
     await this.loadProfile();
@@ -113,29 +138,33 @@ export class MyProfilePage {
 
   protected async loadProfile(): Promise<void> {
     this.loading.set(true);
-    this.error.set('');
+    this.loadError.set('');
     try {
       const profile = await this.auth.getProfile();
-      this.photoUrl.set(profile.photoUrl ?? null);
-      this.fullName.set(profile.fullName);
-      this.email.set(profile.email);
-      this.mobile.set(profile.mobile ?? '');
-      this.username.set(profile.username);
-      this.employeeId.set(profile.employeeId ?? '-');
-      this.department.set(profile.department ?? '-');
-      this.designation.set(profile.designation ?? '-');
-      this.role.set(profile.role ?? '-');
-      this.status.set(profile.status ?? '-');
-      this.companyName.set(profile.companyName ?? '-');
-      this.companyCode.set(profile.companyCode ?? '-');
+      const user = profile.user ?? profile;
+      const company = profile.company ?? profile;
+      this.photoUrl.set(profile.photoUrl ?? user.photoUrl ?? null);
+      this.fullName.set(user.fullName ?? '');
+      this.email.set(user.email ?? '');
+      this.mobile.set(user.mobile ?? '');
+      this.username.set(user.username ?? '');
+      this.employeeId.set(profile.employeeId ?? user.employeeId ?? '-');
+      this.department.set(profile.department ?? user.department ?? '-');
+      this.designation.set(profile.designation ?? user.designation ?? '-');
+      this.employeeStatus.set(profile.employeeStatus ?? user.employeeStatus ?? '-');
+      this.role.set(profile.role ?? profile.roles?.join(', ') ?? user.roles?.join(', ') ?? '-');
+      this.status.set(user.status ?? '-');
+      this.companyName.set(company.companyName ?? '-');
+      this.companyCode.set(company.companyCode ?? '-');
+      this.companyId.set(String(user.companyId ?? company.id ?? '-'));
       this.defaultCompany.set(profile.defaultCompany ?? '-');
       this.defaultBranch.set(profile.defaultBranch ?? '-');
       this.allowedCompanies.set(profile.allowedCompanies ?? []);
       this.allowedBranches.set(profile.allowedBranches ?? []);
-
-      // Keep auto-save flag in sync with the authenticated state.
+      this.profileLoaded.set(true);
     } catch (e) {
-      this.toast.error('Load failed', this.apiError(e));
+      this.loadError.set(this.apiError(e));
+      this.toast.error('Load failed', this.loadError());
     } finally {
       this.loading.set(false);
     }
@@ -144,6 +173,7 @@ export class MyProfilePage {
   // ---------- Personal Information ----------
 
   protected startEdit(): void {
+    this.error.set('');
     this.editingPersonal.set(true);
     this.personalNewName.set(this.fullName());
     this.personalNewEmail.set(this.email());
@@ -164,11 +194,6 @@ export class MyProfilePage {
 
     // Frontend validation first — no API call on failure.
     const errors = this.personalErrors();
-    if (errors.length > 0) {
-      this.error.set(errors[0]);
-      return;
-    }
-
     if (errors.length > 0) {
       this.error.set(errors[0]);
       return;
@@ -201,6 +226,14 @@ export class MyProfilePage {
 
   protected setPhotoFile(file: File | null | undefined): void {
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.toast.error('Invalid file', 'Please choose an image file.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      this.toast.error('File too large', 'Profile photo must be under 2 MB.');
+      return;
+    }
     this.photoFile.set(file);
     const reader = new FileReader();
     reader.onload = () => {
@@ -242,9 +275,10 @@ export class MyProfilePage {
   private personalErrors(): string[] {
     const errors: string[] = [];
     if (!this.personalNewName().trim()) errors.push('Full name is required.');
-    if (!this.personalNewEmail().trim()) errors.push('Email is required.');
+    if (this.emailError()) errors.push(this.emailError());
     if (!this.personalNewMobile().trim()) errors.push('Mobile number is required.');
-    if (!this.personalNewUsername().trim()) errors.push('Username is required.');
+    const usernameMessage = usernameError(this.personalNewUsername());
+    if (usernameMessage) errors.push(usernameMessage);
     return errors;
   }
 
