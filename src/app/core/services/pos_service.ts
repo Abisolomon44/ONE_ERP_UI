@@ -42,7 +42,7 @@ export interface StoreDto {
   updatedAt?: string | null;
 }
 export type CreateStoreRequest = Omit<StoreDto, 'storeId' | 'id' | 'createdAt' | 'updatedAt'>;
-export type UpdateStoreRequest = Omit<StoreDto, 'storeId' | 'id' | 'companyId' | 'storeCode' | 'createdAt' | 'updatedAt'>;
+export type UpdateStoreRequest = Omit<StoreDto, 'storeId' | 'id' | 'companyId' | 'createdAt' | 'updatedAt'>;
 
 export interface CounterDto {
   counterId: number;

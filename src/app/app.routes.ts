@@ -71,6 +71,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.DashboardPage),
       },
       {
+        path: 'admin/file-management',
+        title: 'Unified File Management',
+        loadComponent: () => import('./pages/file-management/file-management').then((m) => m.FileManagementPage),
+      },
+      {
         path: 'maintenance',
         title: 'Maintenance Mode',
         loadComponent: () => import('./pages/maintenance/maintenance').then((m) => m.MaintenancePage),
@@ -444,6 +449,19 @@ export const routes: Routes = [
         title: 'Payment',
         loadComponent: () => import('./pages/payment/payment').then((m) => m.PaymentWorkspace),
       },
+
+      { path: 'expenses', redirectTo: 'expenses/dashboard', pathMatch: 'full' },
+      { path: 'expenses/dashboard', title: 'Expense Dashboard', data: { screen: 'dashboard' }, loadComponent: () => import('./pages/expenses/expenses').then(m => m.ExpensesPage) },
+      { path: 'expenses/categories', title: 'Expense Category Master', data: { screen: 'categories' }, loadComponent: () => import('./pages/expenses/expenses').then(m => m.ExpensesPage) },
+      { path: 'expenses/categories/new', title: 'Create Expense Category', data: { screen: 'category-new' }, loadComponent: () => import('./pages/expenses/expenses').then(m => m.ExpensesPage) },
+      { path: 'expenses/new', title: 'Expense Entry', data: { screen: 'entry' }, loadComponent: () => import('./pages/expenses/expenses').then(m => m.ExpensesPage) },
+      { path: 'expenses/register', title: 'Expense Register', data: { screen: 'register' }, loadComponent: () => import('./pages/expenses/expenses').then(m => m.ExpensesPage) },
+      { path: 'expenses/petty-cash', title: 'Petty Cash Management', data: { screen: 'petty' }, loadComponent: () => import('./pages/expenses/expenses').then(m => m.ExpensesPage) },
+      { path: 'expenses/approvals', title: 'Expense Approval', data: { screen: 'approvals' }, loadComponent: () => import('./pages/expenses/expenses').then(m => m.ExpensesPage) },
+      { path: 'expenses/recurring', title: 'Recurring Expense', data: { screen: 'recurring' }, loadComponent: () => import('./pages/expenses/expenses').then(m => m.ExpensesPage) },
+      { path: 'expenses/reports', title: 'Expense Reports', data: { screen: 'reports' }, loadComponent: () => import('./pages/expenses/expenses').then(m => m.ExpensesPage) },
+      { path: 'expenses/edit/:id', title: 'Edit Expense', data: { screen: 'entry' }, loadComponent: () => import('./pages/expenses/expenses').then(m => m.ExpensesPage) },
+      { path: 'expenses/:id', title: 'Expense Details', data: { screen: 'details' }, loadComponent: () => import('./pages/expenses/expenses').then(m => m.ExpensesPage) },
 
       {
         path: 'department',

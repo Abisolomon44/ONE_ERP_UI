@@ -1,0 +1,102 @@
+<section class="expense-page">
+  <header class="page-head"><div><p class="eyebrow">Payment Management / Expenses</p><h1>{{ title }}</h1><p>Record, approve and review company expenses.</p></div></header>
+  @if (busy()) { <p class="muted">Loading expenses…</p> }
+
+  @if (screen === 'dashboard') {
+    <div class="metrics">
+      <article><span>Total expenses</span><strong>{{ summary()?.totalCount ?? 0 }}</strong></article>
+      <article><span>Approved amount</span><strong>{{ summary()?.approvedTotal ?? 0 | number:'1.2-2' }}</strong></article>
+      <article><span>Pending approvals</span><strong>{{ summary()?.pendingCount ?? 0 }}</strong></article>
+      <article><span>Pending amount</span><strong>{{ summary()?.pendingTotal ?? 0 | number:'1.2-2' }}</strong></article>
+    </div>
+    <div class="actions"><a class="button" routerLink="/expenses/new">New expense</a><a class="button secondary" routerLink="/expenses/approvals">Review approvals</a><a class="button secondary" routerLink="/expenses/reports">Expense reports</a></div>
+  }
+
+  @if (screen === 'categories' || screen === 'category-new') {
+    <div class="split">
+      <article class="panel"><h2>{{ categoryForm.expenseCategoryId ? 'Edit category' : 'Create expense category' }}</h2>
+        <label>Code <input [(ngModel)]="categoryForm.code" maxlength="30" /></label>
+        <label>Name <input [(ngModel)]="categoryForm.name" maxlength="120" /></label>
+        <label>Description <textarea [(ngModel)]="categoryForm.description" maxlength="300"></textarea></label>
+        <label class="check"><input type="checkbox" [(ngModel)]="categoryForm.isActive" /> Active</label>
+        <div class="actions"><button (click)="saveCategory()" [disabled]="!can('expenses.manage')">Save category</button><button class="secondary" (click)="resetCategory()">Clear</button></div>
+      </article>
+      @if (screen === 'categories') { <article class="panel"><h2>Categories</h2><a class="button secondary" routerLink="/expenses/categories/new">Create category screen</a>
+        <div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Status</th><th>Action</th></tr></thead><tbody>
+          @for (row of categories(); track row.expenseCategoryId) { <tr><td>{{ row.code }}</td><td>{{ row.name }}</td><td><span class="badge" [class.status-active]="row.isActive">{{ row.isActive ? 'Active' : 'Inactive' }}</span></td><td><button class="link" (click)="editCategory(row)">Edit</button> @if (row.isActive) { <button class="link danger" (click)="deactivateCategory(row)">Deactivate</button> }</td></tr> }
+        </tbody></table></div></article> }
+    </div>
+  }
+
+  @if (screen === 'entry') {
+    <article class="panel form-panel"><h2>{{ expenseForm.expenseId ? 'Edit expense' : 'New expense' }}</h2>
+      <div class="form-grid">
+        <label>Expense date <input type="date" [(ngModel)]="expenseForm.expenseDate" /></label>
+        <label>Category <select [(ngModel)]="expenseForm.expenseCategoryId"><option [ngValue]="0">Choose category</option>@for (c of categories(); track c.expenseCategoryId) { <option [ngValue]="c.expenseCategoryId">{{ c.name }}</option> }</select></label>
+        <label>Payee <input [(ngModel)]="expenseForm.payee" maxlength="200" /></label>
+        <label>Amount <input type="number" min="0.01" step="0.01" [(ngModel)]="expenseForm.amount" /></label>
+        <label>Reference number <input [(ngModel)]="expenseForm.referenceNo" maxlength="100" /></label>
+        <label>Payment method <select [(ngModel)]="expenseForm.paymentMethodId"><option [ngValue]="null">Not specified</option>@for (m of paymentMethods(); track m.paymentMethodId) { <option [ngValue]="m.paymentMethodId">{{ m.name }}</option> }</select></label>
+        <label class="wide">Description <textarea [(ngModel)]="expenseForm.description" maxlength="500"></textarea></label>
+      </div>
+      <div class="actions"><button (click)="saveExpense()" [disabled]="!can(expenseForm.expenseId ? 'expenses.edit' : 'expenses.create')">Save draft</button><a class="button secondary" routerLink="/expenses/register">Cancel</a></div>
+    </article>
+  }
+
+  @if (screen === 'register' || screen === 'approvals') {
+    @if (screen === 'register') {
+      <article class="panel"><div class="form-grid filters">
+        <label>From <input type="date" [(ngModel)]="filters.from" /></label><label>To <input type="date" [(ngModel)]="filters.to" /></label>
+        <label>Status <select [(ngModel)]="filters.status"><option value="">All</option><option>DRAFT</option><option>SUBMITTED</option><option>APPROVED</option><option>REJECTED</option><option>PAID</option></select></label>
+        <label>Category <select [(ngModel)]="filters.categoryId"><option value="">All</option>@for (c of categories(); track c.expenseCategoryId) { <option [value]="c.expenseCategoryId">{{ c.name }}</option> }</select></label>
+        <label>Search <input [(ngModel)]="filters.search" placeholder="Number, payee or description" /></label>
+      </div><div class="actions"><button (click)="applyExpenseFilters()">Apply filters</button><a class="button secondary" routerLink="/expenses/new">New expense</a></div></article>
+    }
+    @if (screen === 'approvals') { <p class="muted">Only submitted expenses are shown. Approvers cannot approve their own expenses.</p> }
+    <article class="panel table-wrap"><table><thead><tr><th>Number</th><th>Date</th><th>Category</th><th>Payee / description</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+      @for (e of expenses(); track e.expenseId) { <tr><td><a [routerLink]="['/expenses', e.expenseId]">{{ e.expenseNo }}</a></td><td>{{ e.expenseDate | date:'mediumDate' }}</td><td>{{ e.categoryName }}</td><td>{{ e.payee || e.description }}</td><td>{{ e.amount | number:'1.2-2' }}</td><td><span class="badge" [class]="'badge status-' + e.status.toLowerCase()">{{ e.status }}</span></td><td>
+        @if (screen === 'register' && (e.status === 'DRAFT' || e.status === 'REJECTED')) { <a [routerLink]="['/expenses/edit', e.expenseId]">Edit</a> <button class="link" (click)="submit(e)">Submit</button> }
+        @if (screen === 'approvals' && can('expenses.approve')) { <input class="comment" [(ngModel)]="decisionComment" placeholder="Reason for rejection" /><button class="link" (click)="decide(e,'APPROVE')">Approve</button><button class="link danger" (click)="decide(e,'REJECT')">Reject</button> }
+      </td></tr> } @empty { <tr><td colspan="7" class="muted">No expenses found.</td></tr> }
+    </tbody></table><div class="actions"><button class="secondary" (click)="changeExpensePage(-1)" [disabled]="expensePage() === 1">Previous</button><span>Page {{ expensePage() }} · {{ expenseTotal() }} expenses</span><button class="secondary" (click)="changeExpensePage(1)" [disabled]="expensePage() * 25 >= expenseTotal()">Next</button></div></article>
+  }
+
+  @if (screen === 'details') {
+    @if (selected(); as e) { <article class="panel"><h2>{{ e.expenseNo }} <span [class]="'badge status-' + e.status.toLowerCase()">{{ e.status }}</span></h2>
+      <div class="detail-grid"><div><span>Date</span><strong>{{ e.expenseDate | date:'mediumDate' }}</strong></div><div><span>Category</span><strong>{{ e.categoryName }}</strong></div><div><span>Payee</span><strong>{{ e.payee || '—' }}</strong></div><div><span>Amount</span><strong>{{ e.amount | number:'1.2-2' }}</strong></div><div><span>Reference</span><strong>{{ e.referenceNo || '—' }}</strong></div><div><span>Description</span><strong>{{ e.description }}</strong></div></div>
+      <div class="actions"><a class="button secondary" routerLink="/expenses/register">Back to register</a>@if (e.status === 'DRAFT' || e.status === 'REJECTED') { <a class="button secondary" [routerLink]="['/expenses/edit',e.expenseId]">Edit</a><button (click)="submit(e)">Submit</button> }</div>
+      @if (e.status === 'APPROVED' && can('expenses.manage')) { <div class="payment-record"><h3>Record external payment</h3><p class="muted">Use this after payment has been made outside the petty cash account.</p><div class="form-grid"><label>Method <select [(ngModel)]="paymentForm.paymentMethodId"><option [ngValue]="0">Choose method</option>@for (m of paymentMethods(); track m.paymentMethodId) { <option [ngValue]="m.paymentMethodId">{{ m.name }}</option> }</select></label><label>Reference <input [(ngModel)]="paymentForm.referenceNo" /></label></div><button (click)="recordPayment(e)">Record as paid</button></div> }
+    </article><article class="panel"><h2>Approval history</h2>@for (h of history(); track h.actionAt) { <p>{{ h.actionAt | date:'medium' }} — {{ h.action }} by user #{{ h.actionByUserId }} {{ h.comment || '' }}</p> } @empty { <p class="muted">No decisions yet.</p> }</article> }
+  }
+
+  @if (screen === 'petty') {
+    <div class="split"><article class="panel"><h2>Petty cash accounts</h2>
+      @for (a of accounts(); track a.pettyCashAccountId) { <div class="line"><span>{{ a.name }}</span><strong>{{ a.balance | number:'1.2-2' }}</strong></div> }
+      <label>New account <input [(ngModel)]="accountName" /></label><button (click)="addAccount()" [disabled]="!can('expenses.manage')">Add account</button>
+    </article><article class="panel"><h2>Record movement</h2>
+      <label>Account <select [(ngModel)]="movement.pettyCashAccountId"><option [ngValue]="0">Choose account</option>@for (a of accounts(); track a.pettyCashAccountId) { <option [ngValue]="a.pettyCashAccountId">{{ a.name }}</option> }</select></label>
+      <label>Direction <select [(ngModel)]="movement.direction"><option value="IN">Fund account</option><option value="OUT">Pay approved expense</option></select></label>
+      @if (movement.direction === 'OUT') { <label>Approved expense <select [(ngModel)]="movement.expenseId"><option [ngValue]="null">Choose expense</option>@for (e of approvedExpenses(); track e.expenseId) { <option [ngValue]="e.expenseId">{{ e.expenseNo }} — {{ e.amount }}</option> }</select></label> }
+      <label>Amount <input type="number" min="0.01" step="0.01" [(ngModel)]="movement.amount" /></label><label>Notes <input [(ngModel)]="movement.notes" /></label>
+      <button (click)="addMovement()" [disabled]="!can('expenses.manage')">Record movement</button>
+    </article></div>
+    <article class="panel table-wrap"><h2>Movements</h2><table><thead><tr><th>Date</th><th>Account</th><th>Direction</th><th>Expense</th><th>Amount</th><th>Notes</th></tr></thead><tbody>@for (t of transactions(); track t.pettyCashTransactionId) { <tr><td>{{ t.createdAt | date:'short' }}</td><td>{{ t.accountName }}</td><td>{{ t.direction }}</td><td>{{ t.expenseNo || '—' }}</td><td>{{ t.amount | number:'1.2-2' }}</td><td>{{ t.notes }}</td></tr> }</tbody></table></article>
+  }
+
+  @if (screen === 'recurring') {
+    <div class="split"><article class="panel"><h2>{{ recurringForm.recurringExpenseId ? 'Edit schedule' : 'New recurring expense' }}</h2>
+      <label>Category <select [(ngModel)]="recurringForm.expenseCategoryId"><option [ngValue]="0">Choose category</option>@for (c of categories(); track c.expenseCategoryId) { <option [ngValue]="c.expenseCategoryId">{{ c.name }}</option> }</select></label>
+      <label>Description <input [(ngModel)]="recurringForm.description" /></label><label>Payee <input [(ngModel)]="recurringForm.payee" /></label><label>Amount <input type="number" min="0.01" step="0.01" [(ngModel)]="recurringForm.amount" /></label>
+      <label>Frequency <select [(ngModel)]="recurringForm.frequency"><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option></select></label>
+      <label>Next run <input type="date" [(ngModel)]="recurringForm.nextRunDate" /></label><label class="check"><input type="checkbox" [(ngModel)]="recurringForm.isActive" /> Active</label>
+      <button (click)="saveRecurring()" [disabled]="!can('expenses.manage')">Save schedule</button>
+    </article><article class="panel"><h2>Schedules</h2><p class="muted">Generate due creates draft expenses. You can run it repeatedly without duplicates.</p><button (click)="generateDue()" [disabled]="!can('expenses.manage')">Generate due now</button>
+      @for (r of recurring(); track r.recurringExpenseId) { <div class="line"><span>{{ r.description }} · {{ r.frequency }} · {{ r.nextRunDate | date:'mediumDate' }} · {{ r.isActive ? 'Active' : 'Paused' }}</span><button class="link" (click)="editRecurring(r)">Edit</button></div> }
+    </article></div>
+  }
+
+  @if (screen === 'reports') {
+    <article class="panel"><div class="form-grid filters"><label>From <input type="date" [(ngModel)]="filters.from" /></label><label>To <input type="date" [(ngModel)]="filters.to" /></label></div><div class="actions"><button (click)="loadReports()">Run report</button><button class="secondary" (click)="exportReport()">Export CSV</button></div></article>
+    <article class="panel table-wrap"><table><thead><tr><th>Category</th><th>Status</th><th>Count</th><th>Total amount</th></tr></thead><tbody>@for (r of reportRows(); track r.categoryName + r.status) { <tr><td>{{ r.categoryName }}</td><td>{{ r.status }}</td><td>{{ r.expenseCount }}</td><td>{{ r.totalAmount | number:'1.2-2' }}</td></tr> } @empty { <tr><td colspan="4">No expenses in selected period.</td></tr> }</tbody></table></article>
+  }
+</section>

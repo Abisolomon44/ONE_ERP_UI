@@ -47,6 +47,13 @@
                 <i-lucide name="Trash2" [size]="14"></i-lucide>
               </button>
             </div>
+            <div class="ee-field">
+              <label class="ee-label">Select image for preview</label>
+              <input class="input" type="file" accept="image/*" (change)="previewFile($index, $event)">
+            </div>
+            @if (f.previewUrl) {
+              <div class="ee-logo-preview"><img [src]="f.previewUrl" [alt]="f.originalFileName || 'Company logo preview'"><span>Logo preview</span></div>
+            }
             <div class="ee-grid">
               <div class="ee-field">
                 <label class="ee-label">Address Type</label>

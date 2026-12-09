@@ -28,6 +28,12 @@ async function canEnter(url: string, nav: NavigationStoreService, router: Router
 
   if (NON_SCREEN_ALLOWLIST.has(path)) return true;
 
+  if (path.startsWith('/expenses/')) {
+    if (nav.isUnrestricted()) return true;
+    await nav.ensureLoaded();
+    if (nav.isRouteAuthorized('/expenses/dashboard') || nav.isRouteAuthorized('/expenses/register')) return true;
+  }
+
   // Transaction detail pages share their parent screen's authorization.
   // Field-level / action-level security stays in the components + backend [Permission] checks.
   if (

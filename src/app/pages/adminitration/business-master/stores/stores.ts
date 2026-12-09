@@ -87,7 +87,7 @@ export class StoresPage implements OnInit {
         required: true,
         maxLength: 200,
       },
-      { name: 'storeType', label: 'Store Type', type: 'text', maxLength: 50 },
+      { name: 'storeType', label: 'Store Type', type: 'dropdown', options: [] },
       { name: 'address', label: 'Address', type: 'textarea' },
       { name: 'phone', label: 'Phone', type: 'text', maxLength: 30 },
       { name: 'email', label: 'Email', type: 'email', maxLength: 100 },
@@ -134,6 +134,17 @@ export class StoresPage implements OnInit {
       this.setOptions('branchId', branches.map((b) => ({ value: b.id, label: b.name })));
     } catch (err) {
       console.error('loadDropdowns error:', err);
+    }
+    try {
+      const storeTypes = await this.pos.storeTypes.getPaged({ page: 1, size: 1000, search: '' });
+      this.setOptions(
+        'storeType',
+        (storeTypes.items ?? [])
+          .filter((t) => t.isActive)
+          .map((t) => ({ value: t.code, label: t.name })),
+      );
+    } catch (err) {
+      console.error('load store types error:', err);
     }
   }
 
@@ -240,6 +251,7 @@ export class StoresPage implements OnInit {
       if (editing) {
         const payload: UpdateStoreRequest = {
           branchId: this.userModel['branchId'] || null,
+          storeCode: (editing.storeCode || this.userModel['storeCode'] || '').trim().toUpperCase(),
           storeName: this.userModel['storeName']?.trim(),
           storeType: this.userModel['storeType'] || null,
           address: this.userModel['address'] || null,

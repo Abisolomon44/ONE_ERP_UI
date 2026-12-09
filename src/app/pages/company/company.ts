@@ -29,6 +29,7 @@ export class CompanyPage implements OnInit {
   protected readonly companies = signal<CompanyDto[]>([]);
   protected readonly editing = signal<CompanyDto | null>(null);
   private companyLimitReached = false;
+  private billingAddressTypeId: number | null = null;
 
   protected userModel: Record<string, any> = {};
 
@@ -57,12 +58,14 @@ export class CompanyPage implements OnInit {
     ],
 
     tabs: [
-      { name: 'General', fields: ['companyCode', 'companyName', 'shortName', 'abbreviation'] },
+      // Short Name and Abbreviation remain supported by the API but are intentionally hidden from the UI.
+      { name: 'General', fields: ['companyCode', 'companyName'] },
       { name: 'Classification', fields: ['businessTypeId', 'industryTypeId', 'companyGroupId'] },
       { name: 'Statutory', fields: ['gstRegistrationTypeId', 'gstNumber', 'panNumber', 'tanNumber', 'cinNumber', 'registrationNumber'] },
       { name: 'Contact', fields: ['website', 'email', 'phone', 'mobile'] },
       { name: 'Localization', fields: ['currencyId', 'languageId', 'timeZoneId', 'dateFormat', 'timeFormat', 'numberFormat'] },
       { name: 'Configuration', fields: ['multiBranchEnabled', 'multiWarehouseEnabled', 'multiCurrencyEnabled', 'defaultFinancialYearId', 'defaultWarehouseId'] },
+      { name: 'Address, Contact & Files', fields: [], entity: true, entitySections: ['address', 'contact', 'files'], entityType: 'COMPANY' },
       { name: 'Status', fields: ['isActive', 'isBlocked'] },
     ],
 
@@ -291,7 +294,19 @@ export class CompanyPage implements OnInit {
       load('companyGroupId', '/api/company-groups', g => g.groupName || g.name, g => g.id),
       load('defaultFinancialYearId', '/api/financial-years?includeInactive=true', f => `${f.code} (${f.name})`, f => f.financialYearId),
       load('defaultWarehouseId', '/api/organization/warehouses/all', w => w.warehouseName ?? w.name, w => w.id),
+      this.loadBillingAddressType(),
     ]);
+  }
+
+  private async loadBillingAddressType(): Promise<void> {
+    try {
+      const res: any = await firstValueFrom(this.http.get('/api/address-types'));
+      const types: any[] = Array.isArray(res) ? res : (res?.items ?? res?.data ?? []);
+      const billing = types.find(t => String(t.name ?? '').trim().toLowerCase() === 'billing');
+      this.billingAddressTypeId = billing ? Number(billing.addressTypeId) : null;
+    } catch {
+      this.billingAddressTypeId = null;
+    }
   }
 
   private setOptions(fieldName: string, options: { value: any; label: string }[]): void {
@@ -355,9 +370,10 @@ export class CompanyPage implements OnInit {
       currencyId: null,
       languageId: null,
       timeZoneId: null,
-      dateFormat: '',
-      timeFormat: '',
-      numberFormat: '',
+      // India-friendly defaults for a new company; existing company values are preserved on edit.
+      dateFormat: 'dd/MM/yyyy',
+      timeFormat: '24-hour',
+      numberFormat: '1,23,456.78',
       multiBranchEnabled: true,
       multiWarehouseEnabled: true,
       multiCurrencyEnabled: false,
@@ -419,8 +435,28 @@ export class CompanyPage implements OnInit {
     return [...tabs, { name: 'Address & Contacts', fields: [] as string[], entity: true as const }];
   }
 
+  private validateBillingAddress(): boolean {
+    if (this.billingAddressTypeId == null) {
+      this.toast.error('Billing address type is unavailable. Please try again.');
+      return false;
+    }
+    const addresses: any[] = this.userModel['addresses'] ?? [];
+    const billing = addresses.filter(a => Number(a?.addressTypeId) === this.billingAddressTypeId);
+    if (billing.length !== 1 || addresses.length !== 1) {
+      this.toast.error('Add exactly one Billing Address in Address & Contacts.');
+      return false;
+    }
+    const address = billing[0];
+    if (!address.addressLine1?.trim() || !address.postalCode?.trim() ||
+        !Number(address.countryId) || !Number(address.stateId) || !Number(address.cityId)) {
+      this.toast.error('Billing Address requires Address Line 1, city, state, postal code, and country.');
+      return false;
+    }
+    return true;
+  }
+
   protected async saveCompany(): Promise<void> {
-    if (this.saving()) return;
+    if (this.saving() || !this.validateBillingAddress()) return;
     this.saving.set(true);
     try {
       const editing = this.editing();

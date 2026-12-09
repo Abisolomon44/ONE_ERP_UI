@@ -260,6 +260,14 @@ export class EntityEditorComponent implements OnInit {
     });
   }
 
+  previewFile(index: number, event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => { this.files()[index].previewUrl = reader.result as string; this.files()[index].originalFileName = file.name; this.files()[index].contentType = file.type; this.files()[index].extension = file.name.split('.').pop() ?? ''; this.files()[index].fileSize = file.size; };
+    reader.readAsDataURL(file);
+  }
+
   removeFile(index: number): void {
     this.files().splice(index, 1);
   }

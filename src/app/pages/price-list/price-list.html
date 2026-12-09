@@ -18,18 +18,6 @@
   <div class="price-detail-layout">
     <!-- LEFT FILTER SIDEBAR -->
     <aside class="filter-sidebar" aria-label="Price List Configuration">
-      <div class="price-theme-toolbar">
-        <span>Appearance</span>
-        <button
-          type="button"
-          class="theme-toggle-btn"
-          (click)="theme.toggleMode()"
-          [title]="theme.mode() === 'light' ? 'Switch to dark mode' : 'Switch to light mode'"
-          [attr.aria-label]="theme.mode() === 'light' ? 'Switch to dark mode' : 'Switch to light mode'">
-          <i-lucide [name]="theme.mode() === 'light' ? 'moon' : 'sun'" [size]="14"></i-lucide>
-          {{ theme.mode() === 'light' ? 'Dark' : 'Light' }}
-        </button>
-      </div>
       <div class="filter-sidebar-inner">
         <!-- SECTION A: GENERAL INFO -->
         <section class="filter-section">

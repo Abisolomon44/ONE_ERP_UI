@@ -1,4 +1,4 @@
-<div class="price-master-page">
+<div class="price-master-page" [class.theme-dark]="theme.mode() === 'dark'">
   <ng-container *ngIf="canView(); else noPermission">
     <header class="page-header">
       <div class="header-left">
@@ -12,9 +12,10 @@
           (click)="theme.toggleMode()"
           [title]="(theme.mode() === 'light' ? 'Switch to dark mode' : 'Switch to light mode')"
           [attr.aria-label]="theme.mode() === 'light' ? 'Switch to dark mode' : 'Switch to light mode'"
+          [attr.aria-pressed]="theme.mode() === 'dark'"
         >
           <i-lucide [name]="theme.mode() === 'light' ? 'moon' : 'sun'" [size]="16"></i-lucide>
-          <span class="theme-toggle-text">{{ theme.mode() === 'light' ? 'Dark' : 'Light' }}</span>
+          <span class="theme-toggle-text">{{ theme.mode() === 'light' ? 'Dark mode' : 'Light mode' }}</span>
         </button>
         <button
           class="btn btn-secondary"

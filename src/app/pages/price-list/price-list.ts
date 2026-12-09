@@ -18,7 +18,6 @@ import {
 } from '../../core/services/master_service';
 import { ToastService } from '../../core/services/toast.service';
 import { PermissionService } from '../../core/services/permission.service';
-import { ThemeService } from '../../core/services/theme.service';
 
 export interface DropdownOption {
   value: any;
@@ -44,7 +43,6 @@ export interface PriceListDetailRow {
 })
 export class PriceListPage implements OnInit {
   private readonly admin = inject(AdministrationService);
-  protected readonly theme = inject(ThemeService);
   private readonly billing = inject(BillingMasterService);
   private readonly toast = inject(ToastService);
   private readonly perm = inject(PermissionService);

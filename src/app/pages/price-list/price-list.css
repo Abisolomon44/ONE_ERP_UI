@@ -2,6 +2,13 @@
    Price Lists Page — DESIGN 3: LEFT FILTER SIDEBAR + RIGHT PRODUCT PRICE GRID
    ============================================================================= */
 
+:host {
+  display: block;
+  min-height: 100%;
+  color: var(--text);
+  background: var(--surface-2);
+}
+
 /* ---------------------------------------------------------------------------
    LAYOUT: Two-column responsive grid
    --------------------------------------------------------------------------- */
@@ -11,14 +18,15 @@
   gap: 16px;
   height: calc(100vh - 200px);
   min-height: 600px;
+  color: var(--text);
 }
 
 /* ---------------------------------------------------------------------------
    LEFT FILTER SIDEBAR
    --------------------------------------------------------------------------- */
 .filter-sidebar {
-  background: var(--card-bg, #0f172a);
-  border: 1px solid var(--border, #1e293b);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   height: 100%;
   display: flex;
@@ -35,6 +43,12 @@
   border-bottom: 1px solid var(--border, #1e293b);
   color: var(--text-2, #94a3b8);
   font-size: 12px;
+}
+
+/* Theme is controlled by the global application header. */
+.price-theme-toolbar,
+.theme-toggle-btn {
+  display: none;
 }
 
 .theme-toggle-btn {
@@ -63,7 +77,7 @@
 .filter-section {
   margin-bottom: 20px;
   padding-bottom: 16px;
-  border-bottom: 1px solid var(--border, #1e293b);
+  border-bottom: 1px solid var(--border);
 }
 
 .filter-section:last-of-type {
@@ -135,8 +149,8 @@
   width: 100%;
   height: 36px;
   padding: 0 12px;
-  background: var(--input-bg, #020617);
-  border: 1px solid var(--border, #1e293b);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   color: var(--text, #e2e8f0);
   font-size: 13px;
@@ -151,7 +165,7 @@
 
 .input:disabled,
 .input[readonly] {
-  background: var(--disabled-bg, #1e293b);
+  background: var(--surface-3);
   color: var(--text-muted, #64748b);
   cursor: not-allowed;
 }
@@ -285,8 +299,8 @@
    RIGHT PRODUCT PRICE GRID PANEL
    --------------------------------------------------------------------------- */
 .price-grid-panel {
-  background: var(--card-bg, #0f172a);
-  border: 1px solid var(--border, #1e293b);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -299,8 +313,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  border-bottom: 1px solid var(--border, #1e293b);
-  background: var(--header-bg, #020617);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
 }
 
 .grid-header-left {
@@ -337,8 +351,8 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 8px 20px;
-  border-bottom: 1px solid var(--border, #1e293b);
-  background: var(--chip-bg, #020617);
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-soft, var(--surface-2));
 }
 
 .price-type-chip {
@@ -381,20 +395,20 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-muted, #94a3b8);
-  background: var(--header-bg, #020617);
-  border-bottom: 1px solid var(--border, #1e293b);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 
 .price-table td {
   padding: 8px 12px;
-  border-bottom: 1px solid var(--border, #1e293b);
+  border-bottom: 1px solid var(--border);
   vertical-align: middle;
   color: var(--text, #e2e8f0);
 }
 
 .price-table tbody tr:hover {
-  background: var(--row-hover, #020617);
+  background: var(--surface-hover);
 }
 
 .price-row .input {
@@ -477,8 +491,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
-  background: var(--item-bg, #020617);
-  border: 1px solid var(--border, #1e293b);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 12px;
   color: var(--text, #e2e8f0);

@@ -62,7 +62,7 @@ export class TaxPage implements OnInit {
       { field: 'isActive', header: 'Active', type: 'checkbox', width: '90px' },
     ],
     fields: [
-      { name: 'taxCode', label: 'Tax Code', type: 'text', required: true, maxLength: 30 },
+      { name: 'taxCode', label: 'Tax Code', type: 'text', readonly: true, maxLength: 30 },
       { name: 'taxName', label: 'Tax Name', type: 'text', required: true, maxLength: 100 },
       { name: 'taxTypeSystemId', label: 'Tax Type System', type: 'dropdown', required: true, options: [] },
       { name: 'taxRate', label: 'Tax Rate (%)', type: 'number', required: true },
@@ -178,9 +178,9 @@ export class TaxPage implements OnInit {
     if (field) field.options = options;
   }
 
-  protected createRow(): void {
+  protected async createRow(): Promise<void> {
     this.editing.set(null);
-    this.userModel = {
+    const model = {
       taxCode: '',
       taxName: '',
       taxTypeSystemId: null,
@@ -192,7 +192,14 @@ export class TaxPage implements OnInit {
       description: '',
       isActive: true,
     };
+    this.userModel = model;
     this.showEntry.set(true);
+    try {
+      const code = await firstValueFrom(this.http.get<string>('/api/taxes/next-code'));
+      if (this.showEntry() && this.userModel === model) model.taxCode = code;
+    } catch {
+      // The server generates the code when the record is saved.
+    }
   }
 
   protected editRow(row: Record<string, any>): void {
@@ -207,7 +214,7 @@ export class TaxPage implements OnInit {
     try {
       const editing = this.editing();
       const payload: CreateTaxRequest = {
-        taxCode: this.userModel['taxCode']?.trim().toUpperCase(),
+        taxCode: editing ? editing.taxCode : '',
         taxName: this.userModel['taxName']?.trim(),
         taxTypeSystemId: this.userModel['taxTypeSystemId'],
         taxRate: this.userModel['taxRate'] ?? 0,
