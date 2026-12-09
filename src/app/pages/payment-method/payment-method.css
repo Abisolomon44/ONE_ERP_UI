@@ -1,0 +1,21 @@
+.method-kicker { display:flex; align-items:center; gap:6px; margin-bottom:5px; color:var(--accent); font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+.method-kicker i-lucide { display:flex; }
+.method-card { overflow:hidden; }
+.method-loading { justify-content:center; padding:48px; }
+.method-table { min-width:980px; }
+.method-table tbody tr { transition:background var(--transition,160ms ease); }
+.method-table tbody tr:hover { background:var(--accent-soft); }
+.method-code { display:inline-flex; padding:5px 8px; border:1px solid var(--border); border-radius:6px; background:var(--surface-2); color:var(--accent); font-family:var(--font-mono,monospace); font-size:11px; font-weight:700; }
+.method-name { display:flex; align-items:center; gap:9px; }
+.method-icon { display:grid; place-items:center; width:29px; height:29px; border-radius:8px; color:var(--accent); background:var(--accent-soft); }
+.method-category { color:var(--text-2); font-size:11px; font-weight:700; letter-spacing:.04em; }
+.method-flags { display:flex; flex-wrap:wrap; gap:5px; color:var(--text-3); font-size:11px; }
+.method-flags span { padding:3px 6px; border:1px solid var(--border); border-radius:5px; }
+.method-flags .flag-on { border-color:var(--accent-soft); color:var(--accent); background:var(--accent-soft); }
+.method-actions { display:flex; justify-content:flex-end; gap:6px; }
+.method-form-grid { gap:0 16px; }
+.select-field { display:flex; flex-direction:column; gap:6px; color:var(--text-2); font-size:12px; }
+.select-field select { width:100%; min-height:40px; padding:0 11px; border:1px solid var(--border); border-radius:8px; color:var(--text); background:var(--surface); font:inherit; }
+.method-checks { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 16px; margin-top:6px; }
+.method-checks .check-item { display:flex; align-items:center; gap:8px; min-height:36px; color:var(--text-2); font-size:12px; }
+@media (max-width: 760px) { .page-header { align-items:flex-start; flex-direction:column; }.page-actions { width:100%; flex-wrap:wrap; }.method-table { min-width:900px; }.method-checks { grid-template-columns:1fr; } }
