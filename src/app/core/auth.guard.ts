@@ -24,7 +24,7 @@ export const guestGuard: CanActivateFn = () => {
   return true;
 };
 
-/** Company setup is a one-time tenant bootstrap and is restricted to the tenant Administrator. */
+/** Only the tenant-specific Administrator can complete the first company setup. */
 export const companySetupGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
@@ -32,8 +32,9 @@ export const companySetupGuard: CanActivateFn = () => {
   if (!auth.isAuthenticated()) return router.createUrlTree(['/login']);
 
   const roles = auth.user()?.roles ?? [];
-  const isAdministrator = roles.some(role => role.toLowerCase() === 'administrator');
-  if (!isAdministrator) return router.createUrlTree(['/contact-administrator']);
+  const isTenantAdministrator = auth.user()?.isSuperAdmin !== true &&
+    roles.some(role => role.toLowerCase() === 'administrator');
+  if (!isTenantAdministrator) return router.createUrlTree(['/contact-administrator']);
 
   if (auth.company()?.isSetupCompleted) return router.createUrlTree(['/dashboard']);
   return true;

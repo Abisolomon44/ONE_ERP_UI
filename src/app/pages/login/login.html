@@ -1,49 +1,69 @@
 <div class="auth-page">
-  <div class="auth-side">
-    <div class="auth-logo">
-      <span class="auth-logo-badge"><i-lucide name="layers" [size]="24"></i-lucide></span>
-      <div>
-        <div class="auth-name">ONE ERP</div>
-        <div style="opacity:.85; font-size:12.5px; letter-spacing:1px; font-weight:600">TENANT WORKSPACE</div>
-      </div>
+  <section class="auth-side" aria-labelledby="brand-heading">
+    <div class="brand-lockup brand-lockup-light">
+      <div class="brand-mark">ONE<span>ERP</span><sup>®</sup></div>
+      <div class="brand-tagline">Enterprise ERP for Retail &amp; Distribution</div>
     </div>
-    <div>
-      <div class="auth-quote">Your company. Your data.<br />Your ERP workspace.</div>
-      <div class="auth-quote-sub">
-        Sign in to the tenant workspace with your username and password to access users, roles and company settings.
-      </div>
+    <div class="hero-copy">
+      <h1 id="brand-heading">Enterprise ERP<br />for Billing &amp; Business</h1>
+      <p>One connected workspace for faster operations, clearer decisions and confident growth.</p>
     </div>
-    <div style="display:flex; flex-direction:column; gap:12px">
-      <div class="auth-feature"><i-lucide name="users" [size]="18"></i-lucide> Manage users with role-based access</div>
-      <div class="auth-feature"><i-lucide name="shield-check" [size]="18"></i-lucide> Fine-grained permission controls</div>
-      <div class="auth-feature"><i-lucide name="building-2" [size]="18"></i-lucide> Company profile & settings</div>
-    </div>
-  </div>
-
-  <div class="auth-main">
-    <div class="auth-box">
-      <div class="auth-logo">
-        <span class="auth-logo-badge"><i-lucide name="layers" [size]="24"></i-lucide></span>
-        <div>
-          <div class="auth-name">ONE ERP</div>
-          <div style="color: var(--text-3); font-size:12px; font-weight:600; letter-spacing:1px">TENANT LOGIN</div>
+    <div class="hero-visual">
+      <div class="laptop" aria-label="ONEERP dashboard preview">
+        <div class="laptop-screen">
+          <div class="dashboard-sidebar"><strong>ONE<span>ERP</span></strong><span class="dash-nav active">▣ Dashboard</span><span class="dash-nav">◫ Sales &amp; POS</span><span class="dash-nav">▱ Purchase</span><span class="dash-nav">▦ Inventory</span><span class="dash-nav">◎ Accounts</span><span class="dash-nav">▤ Reports</span><span class="dash-nav">⚙ Administration</span></div>
+          <div class="dashboard-content"><div class="dash-topline">ONEERP Dashboard <span>•••</span></div><h3>Dashboard</h3><div class="kpi-row"><div><small>Today Sales</small><b>₹ 1,24,560</b><em>+12.5%</em></div><div><small>Invoices</small><b>142</b></div><div><small>Low Stock</small><b>24</b></div></div><div class="chart-row"><div class="chart-box"><small>Sales Trend (Last 7 Days)</small><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="chart-box donut-box"><small>Sales by Category</small><div class="donut"><span>₹1,24,560</span></div></div></div></div>
         </div>
+        <div class="laptop-base"></div>
       </div>
-      <h1 class="auth-title">Welcome to your workspace</h1>
-      <div class="auth-sub">Sign in with your account credentials.</div>
-
-      <form (ngSubmit)="submit()" style="display:block">
-        <base-input label="Username" icon="user" id="username" [(value)]="username" autocomplete="username" [error]="usernameFieldError()" [allowedPattern]="usernameCharPattern"></base-input>
-        <base-input label="Password" type="password" icon="key-round" id="password" [(value)]="password" autocomplete="current-password" [error]="error()" [allowedPattern]="passwordCharPattern"></base-input>
-        <base-button type="submit" [loading]="loading()" [block]="true" style="margin-top:6px" [disabled]="!canSubmit()">
-          Sign in
-        </base-button>
-        <button type="button" class="auth-link" (click)="forgotPassword()">Forgot password?</button>
-      </form>
-
-      <div class="auth-footer">
-        © 2026 ONE ERP. Enterprise Multi-Tenant Platform.
+      <div class="module-list" aria-label="ONEERP modules">
+        @for (module of [
+          { icon: 'shopping-cart', label: 'POS Billing' }, { icon: 'database', label: 'Accounts' },
+          { icon: 'package', label: 'Inventory' }, { icon: 'file-text', label: 'Reports' },
+          { icon: 'package-check', label: 'Purchase' }, { icon: 'git-branch', label: 'Multi-Branch' },
+          { icon: 'chart-no-axes-column', label: 'Sales' }, { icon: 'building-2', label: 'Multi-Company' }
+        ]; track module.label) {
+          <div class="module-row"><span class="module-icon"><i-lucide [name]="module.icon" [size]="25" aria-hidden="true"></i-lucide></span><strong>{{ module.label }}</strong></div>
+        }
       </div>
     </div>
-  </div>
+    <div class="trust-row">
+      <span><i-lucide name="shield-check" [size]="18" aria-hidden="true"></i-lucide>Secure &amp; Reliable</span>
+      <span><i-lucide name="cloud" [size]="18" aria-hidden="true"></i-lucide>Cloud Ready</span>
+      <span><i-lucide name="layers" [size]="18" aria-hidden="true"></i-lucide>Multi-Tenant</span>
+      <span><i-lucide name="zap" [size]="18" aria-hidden="true"></i-lucide>High Performance</span>
+    </div>
+  </section>
+
+  <main class="auth-main">
+    <button class="theme-toggle" type="button"
+      (click)="theme.toggleMode()"
+      [attr.aria-label]="theme.mode() === 'light' ? 'Switch to dark mode' : 'Switch to light mode'"
+      [title]="theme.mode() === 'light' ? 'Switch to dark mode' : 'Switch to light mode'">
+      <i-lucide [name]="theme.mode() === 'light' ? 'moon' : 'sun'" [size]="18" aria-hidden="true"></i-lucide>
+    </button>
+    <div class="login-card">
+      <div class="brand-lockup brand-lockup-dark">
+        <div class="brand-mark">ONE<span>ERP</span><sup>®</sup></div>
+        <div class="brand-tagline">Enterprise ERP</div>
+      </div>
+      <form class="login-form" (ngSubmit)="submit()">
+        <base-input label="Username" placeholder="Username" icon="user" autocomplete="username"
+          [value]="username()" [error]="usernameFieldError()" (valueChange)="username.set($event)" />
+        @if (username().trim().toLowerCase() === 'oneerp') {
+          <base-input label="Tenant Code" placeholder="TEN-001" icon="building-2"
+            [value]="tenantCode()" (valueChange)="tenantCode.set($event)" />
+        }
+        <base-input label="Password" placeholder="Password" type="password" icon="lock-keyhole" autocomplete="current-password"
+          [value]="password()" (valueChange)="password.set($event)" />
+        <div class="login-options">
+          <label class="remember-option"><input type="checkbox" /> <span>Remember Me</span></label>
+          <button type="button" class="auth-link" (click)="forgotPassword()">Forgot Password?</button>
+        </div>
+        @if (error()) { <div class="login-error" role="alert">{{ error() }}</div> }
+        <base-button type="submit" icon="log-in" [block]="true" [loading]="loading()" [disabled]="loading()">Sign In</base-button>
+      </form>
+      <div class="auth-footer">ONEERP v1.0.0 <span>|</span> Enterprise Edition</div>
+    </div>
+  </main>
 </div>

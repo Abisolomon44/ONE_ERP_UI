@@ -25,6 +25,7 @@ export class LoginPage {
   protected readonly theme = inject(ThemeService);
 
   protected readonly username = signal('');
+  protected readonly tenantCode = signal('');
   protected readonly password = signal('');
   protected readonly loading = signal(false);
   protected readonly error = signal('');
@@ -35,7 +36,9 @@ export class LoginPage {
   protected readonly passwordCharPattern = PASSWORD_CHAR_PATTERN;
 
   protected canSubmit(): boolean {
-    return !!this.username().trim() && !!this.password() && !this.loading();
+    return !!this.username().trim() && !!this.password() &&
+      (this.username().trim().toLowerCase() !== 'oneerp' || !!this.tenantCode().trim()) &&
+      !this.loading();
   }
 
   protected async submit(): Promise<void> {
@@ -52,18 +55,25 @@ export class LoginPage {
       this.error.set('Password is required.');
       return;
     }
+    if (username.toLowerCase() === 'oneerp' && !this.tenantCode().trim()) {
+      this.error.set('Tenant Code is required for the oneerp SuperAdmin.');
+      return;
+    }
 
     this.usernameFieldError.set('');
     this.loading.set(true);
     this.error.set('');
     try {
-      const res = await this.auth.login(username, this.password());
+      const res = await this.auth.login(username, this.password(),
+        username.toLowerCase() === 'oneerp' ? this.tenantCode().trim().toUpperCase() : undefined);
       this.toast.success('Welcome back', `Signed in as ${username} · ${res.tenantName ?? res.tenantCode}`);
       const navigation = await this.nav.ensureLoaded();
       const setupKey = `oneerp-company-setup-complete:${res.tenantCode || 'tenant'}:${res.user?.userId || username}`;
-      const setupComplete = Boolean(res.company?.isSetupCompleted) || localStorage.getItem(setupKey) === '1';
-      const isAdministrator = (res.user?.roles ?? []).some((role: string) => role.toLowerCase() === 'administrator');
-      const destination = !setupComplete && res.company && isAdministrator
+      const setupComplete = res.company?.isSetupCompleted === true;
+      if (!setupComplete) localStorage.removeItem(setupKey);
+      const isTenantAdministrator = res.user?.isSuperAdmin !== true &&
+        (res.user?.roles ?? []).some((role: string) => role.toLowerCase() === 'administrator');
+      const destination = !setupComplete && res.company && isTenantAdministrator
         ? '/company-setup'
         : (navigation.hasAccess ? '/dashboard' : '/contact-administrator');
       await this.router.navigateByUrl(destination);

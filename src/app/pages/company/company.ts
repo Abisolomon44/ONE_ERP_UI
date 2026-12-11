@@ -455,12 +455,22 @@ export class CompanyPage implements OnInit {
     return true;
   }
 
+  /** Persist the address tab before company update so the API validates the same
+   * billing address the user currently sees in the form. */
+  private async syncEntityAddresses(): Promise<void> {
+    const entityId = Number(this.userModel['entityId']);
+    if (!Number.isInteger(entityId) || entityId <= 0) return;
+    const addresses = Array.isArray(this.userModel['addresses']) ? this.userModel['addresses'] : [];
+    await firstValueFrom(this.http.put(`/api/entities/${entityId}/addresses`, addresses));
+  }
+
   protected async saveCompany(): Promise<void> {
     if (this.saving() || !this.validateBillingAddress()) return;
     this.saving.set(true);
     try {
       const editing = this.editing();
       if (editing) {
+        await this.syncEntityAddresses();
         const payload: UpdateCompanyRequest = {
           companyName: this.userModel['companyName']?.trim(),
           shortName: this.userModel['shortName'] || null,

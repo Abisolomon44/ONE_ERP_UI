@@ -237,6 +237,7 @@ export const routes: Routes = [
         title: 'Barcodes',
         loadComponent: () => import('./pages/barcode/barcode').then((m) => m.BarcodePage),
       },
+      { path: 'barcode-management', title: 'Barcode Management', loadComponent: () => import('./pages/barcode-management/barcode-management').then((m) => m.BarcodeManagementPage) },
       {
         path: 'hsn-sacs',
         title: 'HSN / SAC',
@@ -762,6 +763,26 @@ export const routes: Routes = [
           import('./pages/business-partners/business-partners').then(
             (m) => m.BusinessPartnersPage
           ),
+      },
+      {
+        path: 'partner-groups', title: 'Partner Group Master',
+        loadComponent: () => import('./pages/partner-groups/partner-groups').then(m => m.PartnerGroupsPage),
+      },
+      {
+        path: 'partner-groups/new', title: 'Create Partner Group',
+        loadComponent: () => import('./pages/partner-groups/partner-groups').then(m => m.PartnerGroupEditorPage),
+      },
+      {
+        path: 'partner-groups/:id/edit', title: 'Edit Partner Group',
+        loadComponent: () => import('./pages/partner-groups/partner-groups').then(m => m.PartnerGroupEditorPage),
+      },
+      {
+        path: 'partner-groups/:id', title: 'Partner Group Details', data: { mode: 'view' },
+        loadComponent: () => import('./pages/partner-groups/partner-groups').then(m => m.PartnerGroupEditorPage),
+      },
+      {
+        path: 'partner-group-mappings', title: 'Partner Group Mapping',
+        loadComponent: () => import('./pages/partner-groups/partner-groups').then(m => m.PartnerGroupMappingsPage),
       },
       {
         path: 'invoice-templates',

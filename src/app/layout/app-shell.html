@@ -58,6 +58,35 @@
         <i-lucide [name]="isMobile() ? (mobileOpen() ? 'x' : 'menu') : (collapsed() ? 'panel-left-open' : 'panel-left-close')" [size]="19"></i-lucide>
       </button>
       <div class="topbar-title">{{ pageTitle() }}</div>
+      <div class="company-selector">
+        <button class="company-trigger" type="button" [disabled]="companyLoading() || auth.switchingCompany()"
+          [attr.aria-expanded]="companyOpen()" aria-haspopup="listbox" aria-label="Select company"
+          (click)="companyOpen.set(!companyOpen()); companySearch.set('')">
+          <i-lucide name="building-2" [size]="17" aria-hidden="true"></i-lucide>
+          <span class="company-trigger-name">{{ auth.switchingCompany() ? 'Switching...' : (auth.company()?.companyName || (companyLoading() ? 'Loading companies...' : 'Select company')) }}</span>
+          <i-lucide name="chevron-down" [size]="15" aria-hidden="true"></i-lucide>
+        </button>
+        @if (companyOpen()) {
+          <div class="company-menu">
+            <label class="company-search"><i-lucide name="search" [size]="15" aria-hidden="true"></i-lucide>
+              <input type="search" aria-label="Search companies" placeholder="Search companies" [value]="companySearch()" (input)="companySearch.set($any($event.target).value)" />
+            </label>
+            @if (companyError()) { <div class="company-message" role="status">{{ companyError() }}</div> }
+            <div class="company-options" role="listbox" aria-label="Authorized companies">
+              @for (company of filteredCompanies(); track company.id) {
+                <button type="button" role="option" [attr.aria-selected]="auth.company()?.id === company.id"
+                  [class.selected]="auth.company()?.id === company.id" (click)="selectCompany(company)">
+                  <i-lucide name="building-2" [size]="16" aria-hidden="true"></i-lucide>
+                  <span><strong>{{ company.companyName }}</strong><small>{{ company.companyCode }} @if (company.businessCategory) { · {{ company.businessCategory }} }</small></span>
+                  @if (auth.company()?.id === company.id) { <i-lucide name="check" [size]="16" aria-hidden="true"></i-lucide> }
+                </button>
+              } @empty {
+                @if (!companyError()) { <div class="company-message">No matching companies</div> }
+              }
+            </div>
+          </div>
+        }
+      </div>
       <div class="topbar-spacer"></div>
       <div class="screen-search">
         <i-lucide name="search" [size]="16" aria-hidden="true"></i-lucide>
@@ -82,7 +111,7 @@
       <button class="icon-btn" aria-label="My Profile" routerLink="/my-profile" routerLinkActive="active">
         <i-lucide name="user" [size]="18"></i-lucide>
       </button>
-      <base-button variant="ghost" icon="log-out" label="Logout" (click)="logout()">Logout</base-button>
+      <base-button variant="ghost" icon="log-out" label="Logout" [iconOnly]="isMobile()" (click)="logout()">Logout</base-button>
     </header>
 
     <main class="shell-main">
@@ -94,7 +123,11 @@
           }
         </nav>
       }
-      <router-outlet></router-outlet>
+      @if (hasCompanyAccess()) {
+        <router-outlet></router-outlet>
+      } @else {
+        <div class="company-access-state" role="status">{{ companyError() || 'Checking company access...' }}</div>
+      }
     </main>
   </div>
 </div>

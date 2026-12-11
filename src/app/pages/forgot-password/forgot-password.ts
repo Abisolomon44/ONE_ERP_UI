@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ThemeService } from '../../core/services/theme.service';
 import {
   PASSWORD_CHAR_PATTERN,
   passwordErrors,
@@ -26,6 +27,7 @@ export class ForgotPasswordPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  protected readonly theme = inject(ThemeService);
 
   protected readonly username = signal('');
   protected readonly newPassword = signal('');

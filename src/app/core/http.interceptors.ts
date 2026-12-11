@@ -25,18 +25,25 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
+  if (auth.switchingCompany() && !req.url.includes('/auth/switch-company'))
+    return throwError(() => new Error('Company switch in progress.'));
+
   const request = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
   return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
       if (
         error.status === 401 &&
+        !auth.switchingCompany() &&
         !req.url.includes('/auth/login') &&
         !req.url.includes('/auth/refresh') &&
-        !req.url.includes('/auth/logout')
+        !req.url.includes('/auth/logout') &&
+        !req.url.includes('/auth/switch-company')
       ) {
         return from(auth.refresh()).pipe(
           switchMap((ok) => {
+            if (auth.switchingCompany())
+              return throwError(() => new Error('Company switch in progress.'));
             if (!ok) {
               router.navigate(['/login']);
               return throwError(() => error);

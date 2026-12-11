@@ -150,6 +150,7 @@ export interface BusinessType {
 
 export interface IndustryType {
   industryTypeId: number;
+  businessTypeId?: number | null;
   name: string;
   description?: string;
   sortOrder: number;
@@ -158,6 +159,8 @@ export interface IndustryType {
 
 export interface BusinessCategory {
   businessCategoryId: number;
+  businessTypeId?: number | null;
+  industryTypeId?: number | null;
   name: string;
   description?: string;
   sortOrder: number;

@@ -1,8 +1,8 @@
-﻿import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { LucideAngularModule } from 'lucide-angular';
-import { AuthService } from '../core/services/auth.service';
+import { AuthService, CompanyChoice } from '../core/services/auth.service';
 import { ThemeService } from '../core/services/theme.service';
 import { NavigationStoreService } from '../core/services/navigation-store.service';
 import { BaseButton } from '../shared/base-button';
@@ -39,6 +39,28 @@ export class AppShell {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  protected readonly companies = signal<CompanyChoice[]>([]);
+  protected readonly companyOpen = signal(false);
+  protected readonly companySearch = signal('');
+  protected readonly companyLoading = signal(true);
+  protected readonly companyError = signal('');
+  protected readonly hasCompanyAccess = computed(() =>
+    this.companies().some(company => company.id === this.auth.company()?.id));
+  protected readonly filteredCompanies = computed(() => {
+    const query = this.companySearch().trim().toLowerCase();
+    return this.companies().filter(c =>
+      (c.companyName + ' ' + c.companyCode + ' ' + (c.businessCategory ?? '')).toLowerCase().includes(query));
+  });
+
+  @HostListener('document:click', ['$event'])
+  protected closeCompanyOnOutsideClick(event: MouseEvent): void {
+    if (!this.host.nativeElement.querySelector('.company-selector')?.contains(event.target as Node))
+      this.companyOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected closeCompanyOnEscape(): void { this.companyOpen.set(false); }
   private readonly nav = inject(NavigationStoreService);
 
   protected readonly collapsed = signal(false);
@@ -82,7 +104,7 @@ export class AppShell {
       }
     });
 
-    void this.loadWorkspaces();
+    void this.loadCompanies();
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe((e) => {
@@ -200,6 +222,34 @@ export class AppShell {
       this.workspaces.set(nodes);
     } catch {
       /* handled by interceptor */
+    }
+  }
+
+  private async loadCompanies(): Promise<void> {
+    try {
+      const list = await this.auth.getSelectableCompanies();
+      this.companies.set(list);
+      this.companyError.set(list.length ? '' : 'No company access is assigned to your account. Contact your administrator.');
+      if (list.length && !list.some(c => c.id === this.auth.company()?.id)) {
+        await this.selectCompany(list[0]);
+      }
+      if (list.some(c => c.id === this.auth.company()?.id))
+        await this.loadWorkspaces();
+    } catch {
+      this.companyError.set('Unable to load your companies. Please try again.');
+    } finally {
+      this.companyLoading.set(false);
+    }
+  }
+
+  protected async selectCompany(company: CompanyChoice): Promise<void> {
+    if (this.auth.switchingCompany() || !this.companies().some(c => c.id === company.id)) return;
+    this.companyOpen.set(false);
+    try {
+      await this.auth.switchCompany(company.id);
+    } catch {
+      this.companyError.set('Could not switch company. Please try again.');
+      this.companyOpen.set(true);
     }
   }
 

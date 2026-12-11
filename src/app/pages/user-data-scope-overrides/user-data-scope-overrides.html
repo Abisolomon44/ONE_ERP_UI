@@ -1,12 +1,15 @@
-<div class="page-header">
+<div class="scope-page">
+<div class="page-header scope-header">
   <div>
+    <div class="eyebrow"><i-lucide name="user-round-cog" [size]="15"></i-lucide> USER ACCESS CONTROL</div>
     <h1>User Data Scope Overrides</h1>
-    <div class="page-sub">Override data access rules for specific users (time-based). Pick a user, then check companies, branches and warehouses (single or multi).</div>
+    <div class="page-sub">Grant or deny time-based data access overrides for individual users.</div>
   </div>
 </div>
 
-<div class="card" style="margin-bottom: 20px">
-  <div class="flex" style="gap: 16px; align-items: flex-end">
+<div class="card scope-toolbar">
+  <div class="scope-toolbar-copy"><span class="toolbar-icon"><i-lucide name="user-round" [size]="19"></i-lucide></span><div><strong>Choose a user</strong><small>Configure a user-specific data access override</small></div></div>
+  <div class="scope-toolbar-action">
     <div class="field" style="margin-bottom:0; min-width:280px">
       <label class="field-label">Select User</label>
       <div class="input-wrap">
@@ -33,12 +36,13 @@
     <span class="spinner spinner-lg" style="color: var(--accent)"></span>
   </div>
 } @else {
-  <div class="card">
+  <div class="card scope-card">
     <div class="scope-panel">
       <div class="scope-grid">
 
-        <div class="scope-group">
+        <div class="scope-group company-scope">
           <div class="scope-group-header">
+            <span class="scope-icon"><i-lucide name="building-2" [size]="18"></i-lucide></span><div><strong>Companies</strong><small>Override company access</small></div>
             <label class="check-item scope-master">
               <input
                 type="checkbox"
@@ -67,8 +71,9 @@
           </div>
         </div>
 
-        <div class="scope-group">
+        <div class="scope-group branch-scope">
           <div class="scope-group-header">
+            <span class="scope-icon"><i-lucide name="git-branch" [size]="18"></i-lucide></span><div><strong>Branches</strong><small>Override branch access</small></div>
             <label class="check-item scope-master">
               <input
                 type="checkbox"
@@ -101,8 +106,9 @@
           </div>
         </div>
 
-        <div class="scope-group">
+        <div class="scope-group warehouse-scope">
           <div class="scope-group-header">
+            <span class="scope-icon"><i-lucide name="warehouse" [size]="18"></i-lucide></span><div><strong>Warehouses</strong><small>Override warehouse access</small></div>
             <label class="check-item scope-master">
               <input
                 type="checkbox"
@@ -137,6 +143,8 @@
 
       </div>
 
+      <div class="override-panel">
+      <div class="permission-heading"><span class="scope-icon"><i-lucide name="clock-3" [size]="18"></i-lucide></span><div><strong>Override details</strong><small>Set the decision and validity period for this override</small></div></div>
       <div class="override-fields">
         <div class="field" style="margin-bottom:0">
           <label class="field-label">Permission Type</label>
@@ -179,6 +187,8 @@
           <span>Active</span>
         </label>
       </div>
+      </div>
     </div>
   </div>
 }
+</div>

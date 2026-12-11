@@ -14,11 +14,19 @@ export const MODULE_PERMS_KEY = 'oneerp-erp-module-permissions';
 export const TENANT_KEY = 'oneerp-erp-tenant';
 export const COMPANY_KEY = 'oneerp-erp-company';
 
+export interface CompanyChoice {
+  id: number;
+  companyCode: string;
+  companyName: string;
+  businessCategory: string | null;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
   private readonly token = signal<string | null>(localStorage.getItem(TOKEN_KEY));
+  private companySwitchEpoch = 0;
 
   readonly isAuthenticated = computed(() => !!this.token());
 
@@ -26,6 +34,7 @@ export class AuthService {
 
   // The user's own company (id/name), known from login without needing Companies.View permission
   readonly company = signal<LoginResponse['company'] | null>(this.readCompany());
+  readonly switchingCompany = signal(false);
 
   private readonly router = inject(Router);
 
@@ -61,11 +70,12 @@ export class AuthService {
     }
   }
 
-  async login(username: string, password: string): Promise<LoginResponse> {
+  async login(username: string, password: string, tenantCode?: string): Promise<LoginResponse> {
     const response = await firstValueFrom(
       this.http.post<LoginResponse>('/api/auth/login', {
         username,
         password,
+        tenantCode,
       })
     );
 
@@ -75,6 +85,7 @@ export class AuthService {
   }
 
   async refresh(): Promise<boolean> {
+    const epoch = this.companySwitchEpoch;
     const refreshToken = localStorage.getItem(REFRESH_KEY);
     const username = this.currentUsername();
 
@@ -88,15 +99,44 @@ export class AuthService {
         this.http.post<LoginResponse>('/api/auth/refresh', {
           username,
           refreshToken,
+          companyId: this.company()?.id ?? undefined,
+          tenantCode: localStorage.getItem(TENANT_KEY) ?? undefined,
         })
       );
 
+      if (epoch !== this.companySwitchEpoch) return true;
       await this.persist(response);
 
       return true;
     } catch {
+      if (epoch !== this.companySwitchEpoch) return true;
       this.clearSession();
       return false;
+    }
+  }
+
+  async getSelectableCompanies(): Promise<CompanyChoice[]> {
+    return firstValueFrom(this.http.get<CompanyChoice[]>('/api/auth/companies'));
+  }
+
+  async switchCompany(companyId: number): Promise<void> {
+    if (this.switchingCompany() || this.company()?.id === companyId) return;
+    const refreshToken = localStorage.getItem(REFRESH_KEY);
+    if (!refreshToken) throw new Error('Session expired. Please sign in again.');
+    this.companySwitchEpoch++;
+    this.switchingCompany.set(true);
+    try {
+      const response = await firstValueFrom(this.http.post<LoginResponse>(
+        '/api/auth/switch-company', { companyId }, { headers: { 'X-Refresh-Token': refreshToken } },
+      ));
+      this.navigation.clear();
+      this.perms.clearPermissions();
+      this.switchingCompany.set(false);
+      await this.persist(response);
+      window.location.assign('/dashboard');
+    } catch (error) {
+      this.switchingCompany.set(false);
+      throw error;
     }
   }
 

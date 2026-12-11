@@ -919,9 +919,33 @@ export class PosPage implements OnInit {
     this.focusBarcode();
   }
 
-  protected onBarcodeEnter(): void {
+  protected async onBarcodeEnter(): Promise<void> {
     const val = this.barcodeText.trim();
     if (!val) return;
+    try {
+      const weighted = await this.billing.barcodes.parseWeight(val);
+      if (weighted?.valid && weighted.productId) {
+        await this.addLine({ id: weighted.productId, code: weighted.productCode, name: weighted.productName }, Number(weighted.quantity) || 1);
+        this.barcodeText = '';
+        return;
+      }
+    } catch { /* continue with packaging and normal barcode lookup */ }
+    try {
+      const packaging = await this.billing.barcodes.resolvePackaging(val);
+      if (packaging?.productId) {
+        await this.addLine({ id: packaging.productId, code: val }, Number(packaging.conversionQuantity) || 1);
+        this.barcodeText = '';
+        return;
+      }
+    } catch { /* continue with normal barcode lookup */ }
+    try {
+      const resolved = await this.billing.barcodes.lookup(val);
+      if (resolved?.productId) {
+        await this.addLine({ id: resolved.productId, name: resolved.productName ?? undefined, code: resolved.barcode }, 1);
+        this.barcodeText = '';
+        return;
+      }
+    } catch { /* fall back to existing product-code/name search */ }
     const barcode = val.toLowerCase();
     const match =
       this.lookups()?.products.find(
@@ -939,7 +963,7 @@ export class PosPage implements OnInit {
     }
   }
 
-  private async addLine(p: LookupItem): Promise<void> {
+  private async addLine(p: LookupItem, quantity = 1): Promise<void> {
     let unitId = this.lookups()?.units?.[0]?.id ?? null;
     let available: number | null = null;
     try {
@@ -960,7 +984,7 @@ export class PosPage implements OnInit {
     this.updateActiveSale((sale) => {
       const existing = sale.items.find((item) => item.productId === p.id && item.unitID === unitId);
       if (existing) {
-        existing.quantity += 1;
+        existing.quantity += quantity;
         if (available != null) existing.available = available;
         return;
       }
@@ -970,7 +994,7 @@ export class PosPage implements OnInit {
         unitID: unitId,
         productName: p.name,
         productText: `${p.name} (${p.code})`,
-        quantity: 1,
+        quantity,
         rate: productPrice,
         discountPercentage: 0,
         gstPercent: 0,

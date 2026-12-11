@@ -1,12 +1,15 @@
-<div class="page-header">
+<div class="scope-page">
+<div class="page-header scope-header">
   <div>
+    <div class="eyebrow"><i-lucide name="shield-check" [size]="15"></i-lucide> ACCESS CONTROL</div>
     <h1>Data Scopes</h1>
-    <div class="page-sub">Configure data access restrictions per role. Pick a role, then check companies, branches and warehouses (single or multi).</div>
+    <div class="page-sub">Define exactly which companies, branches and warehouses a role can access.</div>
   </div>
 </div>
 
-<div class="card" style="margin-bottom: 20px">
-  <div class="flex" style="gap: 16px; align-items: flex-end">
+<div class="card scope-toolbar">
+  <div class="scope-toolbar-copy"><span class="toolbar-icon"><i-lucide name="users-round" [size]="19"></i-lucide></span><div><strong>Choose a role</strong><small>Manage data access for one role at a time</small></div></div>
+  <div class="scope-toolbar-action">
     <div class="field" style="margin-bottom:0; min-width:240px">
       <label class="field-label">Select Role</label>
       <div class="input-wrap">
@@ -33,12 +36,13 @@
     <span class="spinner spinner-lg" style="color: var(--accent)"></span>
   </div>
 } @else {
-  <div class="card">
+  <div class="card scope-card">
     <div class="scope-panel">
       <div class="scope-grid">
 
-        <div class="scope-group">
+        <div class="scope-group company-scope">
           <div class="scope-group-header">
+            <span class="scope-icon"><i-lucide name="building-2" [size]="18"></i-lucide></span><div><strong>Companies</strong><small>Select the company scope</small></div>
             <label class="check-item scope-master">
               <input
                 type="checkbox"
@@ -67,8 +71,9 @@
           </div>
         </div>
 
-        <div class="scope-group">
+        <div class="scope-group branch-scope">
           <div class="scope-group-header">
+            <span class="scope-icon"><i-lucide name="git-branch" [size]="18"></i-lucide></span><div><strong>Branches</strong><small>Limit access by branch</small></div>
             <label class="check-item scope-master">
               <input
                 type="checkbox"
@@ -101,8 +106,9 @@
           </div>
         </div>
 
-        <div class="scope-group">
+        <div class="scope-group warehouse-scope">
           <div class="scope-group-header">
+            <span class="scope-icon"><i-lucide name="warehouse" [size]="18"></i-lucide></span><div><strong>Warehouses</strong><small>Limit access by warehouse</small></div>
             <label class="check-item scope-master">
               <input
                 type="checkbox"
@@ -137,6 +143,8 @@
 
       </div>
 
+      <div class="permission-panel">
+      <div class="permission-heading"><span class="scope-icon"><i-lucide name="key-round" [size]="18"></i-lucide></span><div><strong>Role permissions</strong><small>Choose what this role can do within its data scope</small></div></div>
       <div class="scope-toggles">
         <label class="check-item">
           <input type="checkbox" [checked]="canView()" (change)="canView.set($any($event.target).checked)"/>
@@ -159,6 +167,8 @@
           <span>Active</span>
         </label>
       </div>
+      </div>
     </div>
   </div>
 }
+</div>

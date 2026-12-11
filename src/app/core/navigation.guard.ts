@@ -28,6 +28,12 @@ async function canEnter(url: string, nav: NavigationStoreService, router: Router
 
   if (NON_SCREEN_ALLOWLIST.has(path)) return true;
 
+  if (path.startsWith('/partner-groups/')) {
+    if (nav.isUnrestricted()) return true;
+    await nav.ensureLoaded();
+    return nav.isRouteAuthorized('/partner-groups') || router.parseUrl('/access-denied');
+  }
+
   if (path.startsWith('/expenses/')) {
     if (nav.isUnrestricted()) return true;
     await nav.ensureLoaded();

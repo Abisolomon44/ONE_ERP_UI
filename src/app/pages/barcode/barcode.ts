@@ -45,7 +45,7 @@ export class BarcodePage implements OnInit {
     allowEdit: true,
     allowDelete: true,
     allowImport: false,
-    allowExport: false,
+    allowExport: true,
     allowRefresh: true,
     tabs: [],
     columns: [
@@ -53,14 +53,17 @@ export class BarcodePage implements OnInit {
       { field: 'productName', header: 'Product' },
       { field: 'unitName', header: 'Unit' },
       { field: 'barcodeType', header: 'Type', width: '100px' },
+      { field: 'barcodeSource', header: 'Source', width: '110px' },
       { field: 'isPrimary', header: 'Primary', type: 'checkbox', width: '90px' },
       { field: 'isActive', header: 'Active', type: 'checkbox', width: '90px' },
     ],
     fields: [
       { name: 'barcode', label: 'Barcode', type: 'text', required: true, maxLength: 100 },
       { name: 'productId', label: 'Product', type: 'dropdown', required: true, options: [] },
+      { name: 'productVariantId', label: 'Variant / SKU ID', type: 'number' },
       { name: 'unitId', label: 'Unit', type: 'dropdown', options: [] },
       { name: 'barcodeType', label: 'Barcode Type', type: 'text', maxLength: 30 },
+      { name: 'barcodeSource', label: 'Barcode Source', type: 'text', maxLength: 30 },
       { name: 'isPrimary', label: 'Primary', type: 'checkbox' },
       { name: 'isActive', label: 'Active', type: 'checkbox' },
     ],
@@ -82,7 +85,8 @@ export class BarcodePage implements OnInit {
         this.rows.set([]);
         return;
       }
-      const res = await this.billing.barcodes.getPaged(1, 100, '');
+      // MasterPage provides client-side sort, filter, pagination and export over the loaded company-scoped result.
+      const res = await this.billing.barcodes.getPaged(1, 1000, '');
       this.rows.set((res.items ?? []).map((x) => ({ ...x, id: x.barcodeId }) as MasterRow));
     } catch {
     } finally {
@@ -109,7 +113,7 @@ export class BarcodePage implements OnInit {
 
   protected async createRow(): Promise<void> {
     this.editing.set(null);
-    this.userModel = { barcode: '', productId: null, unitId: null, barcodeType: '', isPrimary: true, isActive: true };
+    this.userModel = { barcode: '', productId: null, productVariantId: null, unitId: null, barcodeType: '', barcodeSource: 'MANUAL', isPrimary: true, isActive: true };
     this.showEntry.set(true);
   }
 
@@ -127,8 +131,10 @@ export class BarcodePage implements OnInit {
       const payload: CreateBarcodeRequest = {
         barcode: this.userModel['barcode']?.trim(),
         productId: this.userModel['productId'],
+        productVariantId: this.userModel['productVariantId'] || null,
         unitId: this.userModel['unitId'] || null,
         barcodeType: this.userModel['barcodeType'] || null,
+        barcodeSource: this.userModel['barcodeSource'] || null,
         isPrimary: this.userModel['isPrimary'] ?? false,
       };
       if (editing) {

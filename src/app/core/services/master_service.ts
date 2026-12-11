@@ -638,10 +638,12 @@ export interface BarcodeDto {
   companyId: number;
   barcode: string;
   productId: number;
+  productVariantId?: number | null;
   productName?: string | null;
   unitId?: number | null;
   unitName?: string | null;
   barcodeType?: string | null;
+  barcodeSource?: string | null;
   isPrimary: boolean;
   isActive: boolean;
   createdAt: string;
@@ -649,8 +651,10 @@ export interface BarcodeDto {
 export type CreateBarcodeRequest = {
   barcode: string;
   productId: number;
+  productVariantId?: number | null;
   unitId?: number | null;
   barcodeType?: string | null;
+  barcodeSource?: string | null;
   isPrimary?: boolean;
 };
 export type UpdateBarcodeRequest = CreateBarcodeRequest & { unitId?: number | null; isPrimary: boolean; isActive: boolean };
@@ -968,6 +972,15 @@ class BarcodeService {
     return firstValueFrom(this.http.get<PaginatedResult<BarcodeDto>>('/api/barcodes', { params }));
   }
   getById(id: number): Promise<BarcodeDto> { return firstValueFrom(this.http.get<BarcodeDto>(`/api/barcodes/${id}`)); }
+  lookup(value: string): Promise<BarcodeDto> { return firstValueFrom(this.http.get<BarcodeDto>(`/api/barcodes/lookup/${encodeURIComponent(value)}`)); }
+  resolvePackaging(value: string): Promise<any> { return firstValueFrom(this.http.get<any>(`/api/barcodes/packaging/resolve/${encodeURIComponent(value)}`)); }
+  resolveSerial(value: string): Promise<any> { return firstValueFrom(this.http.get<any>(`/api/barcodes/serial/resolve/${encodeURIComponent(value)}`)); }
+  resolveBatch(value: string): Promise<any> { return firstValueFrom(this.http.get<any>(`/api/barcodes/batch/resolve/${encodeURIComponent(value)}`)); }
+  parseWeight(value: string): Promise<any> { return firstValueFrom(this.http.post<any>('/api/barcodes/weight-configurations/parse', { barcode: value })); }
+  labelTemplates(): Promise<any[]> { return firstValueFrom(this.http.get<any[]>('/api/barcodes/label-templates')); }
+  saveLabelTemplate(value: any): Promise<void> { return firstValueFrom(this.http.post<void>('/api/barcodes/label-templates', value)); }
+  printHistory(): Promise<any[]> { return firstValueFrom(this.http.get<any[]>('/api/barcodes/print-history')); }
+  recordPrint(value: any): Promise<void> { return firstValueFrom(this.http.post<void>('/api/barcodes/print-history', value)); }
   create(req: CreateBarcodeRequest): Promise<BarcodeDto> { return firstValueFrom(this.http.post<BarcodeDto>('/api/barcodes', req)); }
   update(id: number, req: UpdateBarcodeRequest): Promise<BarcodeDto> { return firstValueFrom(this.http.put<BarcodeDto>(`/api/barcodes/${id}`, req)); }
   delete(id: number): Promise<void> { return firstValueFrom(this.http.delete<void>(`/api/barcodes/${id}`)).then(() => undefined); }
